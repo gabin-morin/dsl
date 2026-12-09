@@ -8,6 +8,7 @@
         "src"
     ],
     "type": "module",
+    "icon": "icons/logo.png",
     "scripts": {
         "build": "tsc -b tsconfig.src.json && node esbuild.mjs",
         "watch": "concurrently -n tsc,esbuild -c blue,yellow \"tsc -b tsconfig.src.json --watch\" \"node esbuild.mjs --watch\"",
@@ -73,7 +74,12 @@
                     "sbot"
                 ],
                 "extensions": [".bot"],
-                "configuration": "./language-configuration.json"
+                "configuration": "./language-configuration.json",
+                "icon": {
+                    "light": "./icons/logo.png",
+                    "dark": "./icons/logo.png"
+                }
+                
             }
         ],
         "grammars": [
