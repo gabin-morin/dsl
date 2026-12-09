@@ -1,0 +1,123 @@
+classDiagram
+    direction TB
+
+    %% Structure du programme
+    class Program
+    class Function_ {
+        +string ident
+        +TypeR return [0..1]
+    }
+    class Param {
+        +string ident
+        +TypeR type
+    }
+    class Block
+
+    Program *-- "1..*" Function_ : funcs
+    Function_ *-- "0..*" Param : params
+    Function_ *-- "1" Block : instr
+    Block *-- "0..*" Instr : instr
+
+    %% Instructions
+    class Instr {
+        <<abstract>>
+    }
+    class If
+    class Loop
+    class Declare {
+        +string var
+        +TypeR type_
+    }
+    class Assign {
+        +string var
+    }
+    class Return
+    class Break
+    class CallInstr {
+        +string func
+    }
+
+    Instr <|-- If
+    Instr <|-- Loop
+    Instr <|-- Declare
+    Instr <|-- Assign
+    Instr <|-- Return
+    Instr <|-- Break
+    Instr <|-- CallInstr
+
+    If *-- "1" Expr : cond
+    If *-- "1" Block : if_
+    If *-- "0..1" Block : else_
+    Loop *-- "1" Expr : cond
+    Loop *-- "1" Block : do_
+    Declare *-- "0..1" Expr : value
+    Assign *-- "1" Expr : value
+    Return *-- "0..1" Expr : value
+    CallInstr *-- "0..*" Expr : param
+
+    %% Expressions
+    class Expr {
+        <<abstract>>
+    }
+    class CallExpr {
+        +string func
+    }
+    class BinOp {
+        +BiOp op
+    }
+    class UnaOp {
+        +UnOp op
+    }
+    class Int {
+        +number v
+        +TypeR unit [0..1]
+    }
+    class Bool {
+        +boolean v
+    }
+    class Var {
+        +string ident
+    }
+
+    Expr <|-- CallExpr
+    Expr <|-- BinOp
+    Expr <|-- UnaOp
+    Expr <|-- Int
+    Expr <|-- Bool
+    Expr <|-- Var
+
+    CallExpr *-- "0..*" Expr : param
+    BinOp *-- "1" Expr : a
+    BinOp *-- "1" Expr : b
+    UnaOp *-- "1" Expr : a
+
+    %% Types et operateurs : les types des attributs sont indiques dans les classes.
+    class TypeR {
+        <<enumeration>>
+        int
+        bool
+        cm
+        mm
+        m
+        void
+    }
+    class BiOp {
+        <<enumeration>>
+        "+"
+        "-"
+        "*"
+        "/"
+        "=="
+        "!="
+        "<"
+        ">"
+        "<="
+        ">="
+        "&&"
+        "||"
+    }
+    class UnOp {
+        <<enumeration>>
+        "-"
+        "!"
+    }
