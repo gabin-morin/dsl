@@ -1,0 +1,15 @@
+{
+    "projectName": "Sbot",
+    "languages": [{
+        "id": "sbot",
+        "grammar": "src/language/sbot.langium",
+        "fileExtensions": [".bot"],
+        "textMate": {
+            "out": "syntaxes/sbot.tmLanguage.json"
+        },
+        "monarch": {
+            "out": "src/syntaxes/sbot.monarch.ts"
+        }
+    }],
+    "out": "src/language/generated"
+}
