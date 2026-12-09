@@ -1,5 +1,5 @@
 import type { ValidationAcceptor, ValidationChecks } from 'langium';
-import type { SbotAstType, Function_ } from './generated/ast.js';
+import type { SbotAstType, Function_, Declare, Param } from './generated/ast.js';
 import type { SbotServices } from './sbot-module.js';
 
 export function registerValidationChecks(services: SbotServices) {
@@ -7,7 +7,9 @@ export function registerValidationChecks(services: SbotServices) {
     const validator = services.validation.SbotValidator;
 
     const checks: ValidationChecks<SbotAstType> = {
-        Function_: validator.checkFunctionName
+        Function_: validator.checkFunctionName,
+        Declare: validator.checkVariableName,
+        Param: validator.checkParamName
     };
 
     registry.register(checks, validator);
@@ -15,14 +17,40 @@ export function registerValidationChecks(services: SbotServices) {
 
 export class SbotValidator {
 
+    private readonly snakeCase = /^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/;
+
     checkFunctionName(
         func: Function_,
         accept: ValidationAcceptor
     ): void {
-        if (!/^[a-z]/.test(func.ident)) {
+        if (!this.snakeCase.test(func.ident)) {
             accept('warning',
-                'Le nom de la fonction doit commencer par une minuscule.',
+                'Le nom de la fonction doit être en snake_case.',
                 { node: func, property: 'ident' }
+            );
+        }
+    }
+
+    checkVariableName(
+        variable: Declare,
+        accept: ValidationAcceptor
+    ): void {
+        if (!this.snakeCase.test(variable.var)) {
+            accept('warning',
+                'Le nom de la variable doit être en snake_case.',
+                { node: variable, property: 'var' }
+            );
+        }
+    }
+
+    checkParamName(
+        param: Param,
+        accept: ValidationAcceptor
+    ): void {
+        if (!this.snakeCase.test(param.ident)) {
+            accept('warning',
+                'Le nom du paramètre doit être en snake_case.',
+                { node: param, property: 'ident' }
             );
         }
     }

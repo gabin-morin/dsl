@@ -1,0 +1,13 @@
+fn main() {
+    let result: int = factoriel(10);
+
+
+}
+
+fn factoriel(n: int) -> int {
+    return n*factoriel(n-1);
+}
+
+fn Main() -> void {
+    
+}
