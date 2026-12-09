@@ -54,4 +54,29 @@ export class SbotValidator {
             );
         }
     }
+
+    checkTypeReturnFunction(f: Function_, accept: ValidationAcceptor): void {
+        const returnType = f.return ?? "void";
+        f.instr.instr.forEach(instr => {
+            if (instr.$type == "Return") {
+                switch (returnType) {
+                    case "void": {
+                        if (!!instr.value) {
+                            accept("error", "a void function do not return a non void expression", {
+                                node: instr, property: "value"
+                            });
+                        }
+                    }
+                    case "int": {
+                        if (!instr.value) {
+                            accept("error", "a int function do not return a void expression", {
+                                node: instr, property: "value"
+                            });
+                        } else {
+                        }
+                    }
+                }
+            }
+        })
+    }
 }

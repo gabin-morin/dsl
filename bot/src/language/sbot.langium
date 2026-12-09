@@ -1,162 +1,436 @@
 grammar Sbot
 
 // ==========================================
+// TYPES ET ENUMERATIONS
+// ==========================================
+
+type Distance = 'm' | 'mm' | 'cm';
+
+type RawType = 'int' | 'bool';
+
+type TypeRota = 'degree' | 'radian';
+
+type VoidType = 'void';
+
+type VarType = Distance | RawType | TypeRota;
+
+type ReturnFunctionType = VarType | VoidType;
+
+type Side =
+    'right'
+    | 'left'
+    | 'back'
+    | 'forward'
+    | 'forward_left'
+    | 'forward_right'
+    | 'back_left'
+    | 'back_right';
+
+type NumberOperator = '+' | '-' | '*' | '/';
+
+type BooleanOperator = '&&' | '||' | 'xor';
+
+type GeneralComparatorOperator = '==' | '!=';
+
+type OrderComparatorOperator = '<' | '>' | '<=' | '>=';
+
+type NumberComparatorOperator =
+    GeneralComparatorOperator | OrderComparatorOperator;
+
+
+// ==========================================
 // STRUCTURE DU PROGRAMME
 // ==========================================
 
-entry Program:
-    funcs+=Function_+;
+interface Program {
+    funcs: FunctionDeclaration[]
+}
 
-Function_:
-    'fn' ident=ID
-    '(' (params+=Param (',' params+=Param)*)? ')'
-    ('->' return=TypeR)?
-    instr=Block;
+interface FunctionDeclaration {
+    name: string
+    return: ReturnFunctionType
+    params: Param[]
+    instr: Block
+}
 
-Param:
-    ident=ID ':' type=TypeR;
+interface VariableDeclaration {
+    name: string
+    type: VarType
+}
 
-Block:
-    '{' instr+=Instr* '}';
+interface Param extends VariableDeclaration {}
 
+interface Block {
+    instr: Instr[]
+}
 
 // ==========================================
 // INSTRUCTIONS
 // ==========================================
 
-Instr:
+interface Instr {}
+
+interface If extends Instr {
+    cond: Expr
+    if_: Block
+    else_?: Block
+}
+
+interface Loop extends Instr {
+    cond: Expr
+    do_: Block
+}
+
+interface Declare extends Instr, VariableDeclaration {
+    value?: Expr
+}
+
+interface Assign extends Instr {
+    var: @VariableDeclaration
+    value: Expr
+}
+
+interface Return extends Instr {
+    value?: Expr
+}
+
+interface Break extends Instr {}
+
+interface CallInstr extends Instr {
+    func: @FunctionDeclaration
+    param: Expr[]
+}
+
+
+// ==========================================
+// COMMANDES DU ROBOT
+// ==========================================
+
+interface Turn extends Instr {
+    side: Side
+}
+
+interface TurnExp extends Instr {
+    value: Expr
+}
+
+interface Move extends Instr {
+    value: Expr
+    side: Side
+}
+
+interface SetSpeed extends Instr {
+    value: Expr
+}
+
+// ==========================================
+// EXPRESSIONS
+// ==========================================
+
+interface Expr {}
+
+interface NumberExpr extends Expr {}
+
+interface BooleanExpr extends Expr {}
+
+interface FrontDistance extends NumberExpr {}
+
+interface Timestamp extends NumberExpr {}
+
+interface CallExpr extends Expr {
+    func: @FunctionDeclaration
+    param: Expr[]
+}
+
+interface Int extends NumberExpr {
+    v: number
+}
+
+interface Bool extends BooleanExpr {
+    v: boolean
+}
+
+interface M extends NumberExpr {
+    v: number
+}
+
+interface MM extends NumberExpr {
+    v: number
+}
+
+interface CM extends NumberExpr {
+    v: number
+}
+
+interface Degree extends NumberExpr {
+    v: number
+}
+
+interface Radian extends NumberExpr {
+    v: number
+}
+
+interface Var extends Expr {
+    v: @VariableDeclaration
+}
+
+// ==========================================
+// OPERATIONS
+// ==========================================
+
+interface Arithm extends NumberExpr {
+    op: NumberOperator
+    a: Expr
+    b: Expr
+}
+
+interface Logics extends BooleanExpr {
+    op: BooleanOperator
+    a: Expr
+    b: Expr
+}
+
+interface LogicalComparator extends BooleanExpr {
+    op: GeneralComparatorOperator
+    a: Expr
+    b: Expr
+}
+
+interface NumberComparator extends BooleanExpr {
+    op: NumberComparatorOperator
+    a: Expr
+    b: Expr
+}
+
+interface Not extends BooleanExpr {
+    a: Expr
+}
+
+interface Minus extends NumberExpr {
+    a: Expr
+}
+
+
+// ==========================================
+// GRAMMAIRE : PROGRAMME
+// ==========================================
+
+entry Program returns Program:
+    funcs+=FunctionDeclaration+;
+
+FunctionDeclaration returns FunctionDeclaration:
+    'function' name=ID
+    '(' (params+=Param (',' params+=Param)*)? ')'
+    ':' return=(
+        'int' | 'bool'
+        | 'm' | 'mm' | 'cm'
+        | 'degree' | 'radian'
+        | 'void'
+    )
+    instr=Block;
+
+Param returns Param:
+    name=ID ':' type=(
+        'int' | 'bool'
+        | 'm' | 'mm' | 'cm'
+        | 'degree' | 'radian'
+    );
+
+Block returns Block:
+    '{' instr+=Instr* '}';
+
+// ==========================================
+// GRAMMAIRE : INSTRUCTIONS
+// ==========================================
+
+Instr returns Instr:
     If
     | Loop
     | Declare
     | Assign
     | Return
     | Break
-    | CallInstr;
+    | CallInstr
+    | Turn
+    | TurnExp
+    | Move
+    | SetSpeed;
 
-If:
-    'if' cond=Expr 
+If returns If:
+    'if' cond=Condition
     if_=Block
     ('else' else_=Block)?;
 
-Loop:
-    'loop' cond=Expr
+Loop returns Loop:
+    'loop' cond=Condition
     do_=Block;
 
-Declare:
-    'let' var=ID ':' type_=TypeR
+Declare returns Declare:
+    'let' name=ID ':' type=(
+        'int' | 'bool'
+        | 'm' | 'mm' | 'cm'
+        | 'degree' | 'radian'
+    )
     ('=' value=Expr)? ';';
 
-Assign:
-    var=ID '=' value=Expr ';';
+Assign returns Assign:
+    var=[VariableDeclaration:ID]
+    '=' value=Expr ';';
 
-Return:
+Return returns Return:
     'return' value=Expr? ';';
 
-Break:
-    {infer Break} 'break' ';';
+Break returns Break:
+    {Break} 'break' ';';
 
-CallInstr:
-    func=ID
-    '(' (param+=Expr (',' param+=Expr)*)? ')' ';';
-
-
-// ==========================================
-// TYPES ABSTRAITS DES EXPRESSIONS
-// ==========================================
-
-type Expr =
-    CallExpr | BinOp | UnaOp | Int | Bool | Var;
-
-interface BinOp {
-    op: BiOp
-    a: Expr
-    b: Expr
-}
-
+CallInstr returns CallInstr:
+    func=[FunctionDeclaration:ID]
+    '(' (param+=Expr (',' param+=Expr)*)? ')'
+    ';';
 
 // ==========================================
-// EXPRESSIONS ET PRIORITE DES OPERATEURS
+// GRAMMAIRE : ROBOT
 // ==========================================
+
+Turn returns Turn:
+    'turn' '('
+    side=(
+        'right' | 'left'
+        | 'back' | 'forward'
+        | 'forward_left' | 'forward_right'
+        | 'back_left' | 'back_right'
+    )
+    ')' ';';
+
+TurnExp returns TurnExp:
+    'turn' '(' value=Expr ')' ';';
+
+Move returns Move:
+    'move' '('
+    side=(
+        'right' | 'left'
+        | 'back' | 'forward'
+        | 'forward_left' | 'forward_right'
+        | 'back_left' | 'back_right'
+    )
+    ',' value=Expr
+    ')' ';';
+
+SetSpeed returns SetSpeed:
+    'set_speed' '(' value=Expr ')' ';';
+
+// ==========================================
+// GRAMMAIRE : EXPRESSIONS
+// ==========================================
+
+Condition returns Expr:
+    Expr;
 
 Expr returns Expr:
     OrExpr;
 
 OrExpr returns Expr:
+    XorExpr
+    ({Logics.a=current} op='||' b=XorExpr)*;
+
+XorExpr returns Expr:
     AndExpr
-    ({BinOp.a=current} op='||' b=AndExpr)*;
+    ({Logics.a=current} op='xor' b=AndExpr)*;
 
 AndExpr returns Expr:
     EqualityExpr
-    ({BinOp.a=current} op='&&' b=EqualityExpr)*;
+    ({Logics.a=current} op='&&' b=EqualityExpr)*;
 
 EqualityExpr returns Expr:
     CompareExpr
-    ({BinOp.a=current} op=('==' | '!=')
-        b=CompareExpr)*;
+    ({LogicalComparator.a=current}
+        op=('==' | '!=')
+        b=CompareExpr
+    )*;
 
 CompareExpr returns Expr:
     AddExpr
-    ({BinOp.a=current} op=('<' | '>' | '<=' | '>=')
-        b=AddExpr)*;
+    ({NumberComparator.a=current}
+        op=('<' | '>' | '<=' | '>=')
+        b=AddExpr
+    )?;
 
 AddExpr returns Expr:
     MultExpr
-    ({BinOp.a=current} op=('+' | '-')
-        b=MultExpr)*;
+    ({Arithm.a=current}
+        op=('+' | '-')
+        b=MultExpr
+    )*;
 
 MultExpr returns Expr:
     UnaryExpr
-    ({BinOp.a=current} op=('*' | '/')
-        b=UnaryExpr)*;
+    ({Arithm.a=current}
+        op=('*' | '/')
+        b=UnaryExpr
+    )*;
 
 UnaryExpr returns Expr:
-    UnaOp | PrimaryExpr;
+    Not
+    | Minus
+    | PrimaryExpr;
 
-UnaOp:
-    op=UnOp a=UnaryExpr;
+Not returns Not:
+    '!' a=UnaryExpr;
+
+Minus returns Minus:
+    '-' a=UnaryExpr;
 
 PrimaryExpr returns Expr:
     '(' Expr ')'
+    | FrontDistance
+    | Timestamp
     | CallExpr
-    | Int
+    | Var
     | Bool
-    | Var;
-
+    | M
+    | MM
+    | CM
+    | Degree
+    | Radian
+    | Int;
 
 // ==========================================
-// EXPRESSIONS ELEMENTAIRES
+// GRAMMAIRE : EXPRESSIONS ELEMENTAIRES
 // ==========================================
 
-CallExpr:
-    func=ID
-    '(' (param+=Expr (',' param+=Expr)*)? ')';
+Int returns Int:
+    v=INT;
 
-Int:
-    v=INT unit=TypeR?;
-
-Bool:
+Bool returns Bool:
     v=BOOLEAN;
 
-Var:
-    ident=ID;
+M returns M:
+    v=INT 'm';
 
+MM returns MM:
+    v=INT 'mm';
 
-// ==========================================
-// TYPES ET OPERATEURS
-// ==========================================
+CM returns CM:
+    v=INT 'cm';
 
-TypeR returns string:
-    'int' | 'bool' | 'cm' | 'mm' | 'm' | 'void';
+Degree returns Degree:
+    v=INT 'degree';
 
-type BiOp =
-    '+' | '-' | '*' | '/'
-    | '==' | '!='
-    | '<' | '>' | '<=' | '>='
-    | '&&' | '||';
+Radian returns Radian:
+    v=INT 'radian';
 
-UnOp returns string:
-    '-' | '!';
+Var returns Var:
+    v=[VariableDeclaration:ID];
 
+CallExpr returns CallExpr:
+    func=[FunctionDeclaration:ID]
+    '(' (param+=Expr (',' param+=Expr)*)? ')';
+
+FrontDistance returns FrontDistance:
+    {FrontDistance} 'front_distance' '(' ')';
+
+Timestamp returns Timestamp:
+    {Timestamp} 'get_timestamp' '(' ')';
 
 // ==========================================
 // TERMINAUX

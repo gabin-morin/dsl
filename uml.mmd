@@ -1,42 +1,90 @@
 classDiagram
-    direction TB
+    direction LR
 
-    %% Structure du programme
-    class Program
-    class Function_ {
-        +string ident
-        +TypeR return [0..1]
+    class Program {
+        <<interface>>
+    }
+    class FunctionDeclaration {
+        <<interface>>
+        +String ident
+        +ReturnFunctionType return
     }
     class Param {
-        +string ident
-        +TypeR type
+        <<interface>>
+        +String ident
+        +VarType type
     }
-    class Block
-
-    Program *-- "1..*" Function_ : funcs
-    Function_ *-- "0..*" Param : params
-    Function_ *-- "1" Block : instr
+    class Block {
+        <<interface>>
+    }
+    class VariableDeclaration {
+        <<interface>>
+    }
+    Program *-- "1..*" FunctionDeclaration : funcs
+    FunctionDeclaration *-- "0..*" Param : params
+    FunctionDeclaration *-- "1" Block : instr
     Block *-- "0..*" Instr : instr
+    VariableDeclaration <|-- Param
+    VariableDeclaration <|-- Declare
 
-    %% Instructions
-    class Instr {
-        <<abstract>>
+    class ReturnFunctionType {
+        <<interface>>
     }
-    class If
-    class Loop
+    class VarType {
+        <<interface>>
+    }
+    class Distance {
+        <<enumeration>>
+        m
+        mm
+        cm
+    }
+    class RawType {
+        <<enumeration>>
+        int
+        bool
+    }
+    class TypeRota {
+        <<enumeration>>
+        degree
+        radian
+    }
+    class VoidType {
+        <<enumeration>>
+        void
+    }
+    ReturnFunctionType <|-- VarType
+    ReturnFunctionType <|.. VoidType
+    VarType <|.. Distance
+    VarType <|.. RawType
+    VarType <|.. TypeRota
+
+    class Instr {
+        <<interface>>
+    }
+    class If {
+        <<interface>>
+    }
+    class Loop {
+        <<interface>>
+    }
     class Declare {
-        +string var
-        +TypeR type_
+        <<interface>>
+        +String var
+        +VarType type
     }
     class Assign {
-        +string var
+        <<interface>>
     }
-    class Return
-    class Break
+    class Return {
+        <<interface>>
+    }
+    class Break {
+        <<interface>>
+    }
     class CallInstr {
-        +string func
+        <<interface>>
     }
-
     Instr <|-- If
     Instr <|-- Loop
     Instr <|-- Declare
@@ -45,79 +93,201 @@ classDiagram
     Instr <|-- Break
     Instr <|-- CallInstr
 
-    If *-- "1" Expr : cond
+    If *-- "1" Condition : cond
     If *-- "1" Block : if_
     If *-- "0..1" Block : else_
-    Loop *-- "1" Expr : cond
+    Loop *-- "1" Condition : cond
     Loop *-- "1" Block : do_
     Declare *-- "0..1" Expr : value
     Assign *-- "1" Expr : value
     Return *-- "0..1" Expr : value
     CallInstr *-- "0..*" Expr : param
 
-    %% Expressions
+    class Side {
+        <<enumeration>>
+        right
+        left
+        back
+        forward
+        forward_left
+        forward_right
+        back_left
+        back_right
+    }
+    class Turn {
+        <<interface>>
+        +Side side
+    }
+    class TurnExp {
+        <<interface>>
+        +TypeRota value
+    }
+    class Move {
+        <<interface>>
+        +Distance value
+        +Side side
+    }
+    class SetSpeed {
+        <<interface>>
+        +Distance value
+    }
+    class MoveWheel {
+        <<interface>>
+        +Distance rf_d
+        +Distance rf_s
+        +Distance lf_d
+        +Distance lf_s
+        +Distance rb_d
+        +Distance rb_s
+        +Distance lb_d
+        +Distance lb_s
+    }
+    Instr <|-- Turn
+    Instr <|-- TurnExp
+    Instr <|-- Move
+    Instr <|-- SetSpeed
+    Instr <|-- MoveWheel
+
     class Expr {
-        <<abstract>>
+        <<interface>>
+    }
+    class Condition {
+        <<interface>>
+    }
+    class NumberExpr {
+        <<interface>>
+    }
+    class BooleanExpr {
+        <<interface>>
+    }
+    class FrontDistance {
+        <<interface>>
     }
     class CallExpr {
-        +string func
-    }
-    class BinOp {
-        +BiOp op
-    }
-    class UnaOp {
-        +UnOp op
+        <<interface>>
     }
     class Int {
+        <<interface>>
         +number v
-        +TypeR unit [0..1]
     }
     class Bool {
+        <<interface>>
         +boolean v
     }
+    class M {
+        <<interface>>
+        +number v
+    }
+    class MM {
+        <<interface>>
+        +number v
+    }
+    class CM {
+        <<interface>>
+        +number v
+    }
     class Var {
-        +string ident
+        <<interface>>
     }
-
+    Expr <|-- NumberExpr
+    Expr <|-- BooleanExpr
+    BooleanExpr <|-- Condition
+    NumberExpr <|-- FrontDistance
     Expr <|-- CallExpr
-    Expr <|-- BinOp
-    Expr <|-- UnaOp
-    Expr <|-- Int
-    Expr <|-- Bool
+    NumberExpr <|-- Int
+    BooleanExpr <|-- Bool
+    NumberExpr <|-- M
+    NumberExpr <|-- MM
+    NumberExpr <|-- CM
     Expr <|-- Var
-
     CallExpr *-- "0..*" Expr : param
-    BinOp *-- "1" Expr : a
-    BinOp *-- "1" Expr : b
-    UnaOp *-- "1" Expr : a
 
-    %% Types et operateurs : les types des attributs sont indiques dans les classes.
-    class TypeR {
+    class NumberOperator {
         <<enumeration>>
-        int
-        bool
-        cm
-        mm
-        m
-        void
+        add
+        sub
+        mul
+        div
     }
-    class BiOp {
+    class BooleanOperator {
         <<enumeration>>
-        "+"
-        "-"
-        "*"
-        "/"
-        "=="
-        "!="
-        "<"
-        ">"
-        "<="
-        ">="
-        "&&"
-        "||"
+        and
+        or
+        xor
     }
-    class UnOp {
+    class GeneralComparatorOperator {
         <<enumeration>>
-        "-"
-        "!"
+        eq
+        neq
     }
+    class NumberComparatorOperator {
+        <<interface>>
+    }
+    class OrderComparatorOperator {
+        <<enumeration>>
+        lt
+        gt
+        lte
+        gte
+    }
+    NumberComparatorOperator <|.. GeneralComparatorOperator
+    NumberComparatorOperator <|.. OrderComparatorOperator
+
+    class Arithm {
+        <<interface>>
+        +NumberOperator op
+    }
+    class Logics {
+        <<interface>>
+        +BooleanOperator op
+    }
+    class LogicalComparator {
+        <<interface>>
+        +GeneralComparatorOperator op
+    }
+    class NumberComparator {
+        <<interface>>
+        +NumberComparatorOperator op
+    }
+    class Not {
+        <<interface>>
+    }
+    class Minus {
+        <<interface>>
+    }
+    NumberExpr <|-- Arithm
+    BooleanExpr <|-- Logics
+    BooleanExpr <|-- LogicalComparator
+    BooleanExpr <|-- NumberComparator
+    BooleanExpr <|-- Not
+    NumberExpr <|-- Minus
+
+    Arithm *-- "1" NumberExpr : a
+    Arithm *-- "1" NumberExpr : b
+    Logics *-- "1" BooleanExpr : a
+    Logics *-- "1" BooleanExpr : b
+    LogicalComparator *-- "1" BooleanExpr : a
+    LogicalComparator *-- "1" BooleanExpr : b
+    NumberComparator *-- "1" NumberExpr : a
+    NumberComparator *-- "1" NumberExpr : b
+    Not *-- "1" BooleanExpr : a
+    Minus *-- "1" NumberExpr : a
+
+    Var --> "1" VariableDeclaration : v
+    Assign --> "1" VariableDeclaration : var
+    CallInstr --> "1" FunctionDeclaration : func
+    CallExpr --> "1" FunctionDeclaration : func
+
+    FunctionDeclaration ..> ReturnFunctionType : return
+    Param ..> VarType : type
+    Declare ..> VarType : type
+    Turn ..> Side : side
+    TurnExp ..> TypeRota : value
+    Move ..> Distance : value
+    Move ..> Side : side
+    SetSpeed ..> Distance : value
+    MoveWheel ..> Distance : d et s
+    Arithm ..> NumberOperator : op
+    Logics ..> BooleanOperator : op
+    LogicalComparator ..> GeneralComparatorOperator : op
+    NumberComparator ..> NumberComparatorOperator : op
