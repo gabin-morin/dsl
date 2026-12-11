@@ -10,7 +10,7 @@ export function generateJavaScript(program: Program, filePath: string, destinati
 
     const fileNode = expandToNode`
         "use strict";
-        ${joinToNode(program.funcs, func => `// Function: ${func.ident}`, { appendNewLineIfNotEmpty: true })}
+        ${joinToNode(program.funcs, func => `// Function: ${func.name}`, { appendNewLineIfNotEmpty: true })}
     `.appendNewLineIfNotEmpty();
 
     if (!fs.existsSync(data.destination)) {

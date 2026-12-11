@@ -219,14 +219,14 @@ entry Program returns Program:
     funcs+=FunctionDeclaration+;
 
 FunctionDeclaration returns FunctionDeclaration:
-    'function' name=ID
+    'fn' name=ID
     '(' (params+=Param (',' params+=Param)*)? ')'
-    ':' return=(
+    ('->' return=(
         'int' | 'bool'
         | 'm' | 'mm' | 'cm'
         | 'degree' | 'radian'
         | 'void'
-    )
+    ))?
     instr=Block;
 
 Param returns Param:

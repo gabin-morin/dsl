@@ -1,5 +1,5 @@
 import type { ValidationAcceptor, ValidationChecks } from 'langium';
-import type { SbotAstType, Function_, Declare, Param } from './generated/ast.js';
+import { SbotAstType, Program, FunctionDeclaration, Declare, Param, CallInstr, Return, CallExpr, Break } from './generated/ast.js';
 import type { SbotServices } from './sbot-module.js';
 
 export function registerValidationChecks(services: SbotServices) {
@@ -7,9 +7,13 @@ export function registerValidationChecks(services: SbotServices) {
     const validator = services.validation.SbotValidator;
 
     const checks: ValidationChecks<SbotAstType> = {
-        Function_: validator.checkFunctionName,
+        Program: validator.checkMain,
+        FunctionDeclaration: validator.checkFunction,
         Declare: validator.checkVariableName,
-        Param: validator.checkParamName
+        Param: validator.checkParamName,
+        CallExpr: validator.checkParamNumberCall,
+        CallInstr: validator.checkParamNumberCall,
+        Break: validator.checkInstrBreak,
     };
 
     registry.register(checks, validator);
@@ -19,26 +23,56 @@ export class SbotValidator {
 
     private readonly snakeCase = /^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/;
 
-    checkFunctionName(
-        func: Function_,
+    checkMain(prg: Program, accept: ValidationAcceptor): void {
+        if (prg.funcs.filter(e => e.name == "main").length != 1) {
+            accept("error", "Il doit exister une fonction main dans le programme", {
+                node: prg, property: 'funcs'
+            })
+        }
+    }
+
+    checkFunction(
+        func: FunctionDeclaration,
         accept: ValidationAcceptor
     ): void {
-        if (!this.snakeCase.test(func.ident)) {
+        if (!this.snakeCase.test(func.name)) {
             accept('warning',
                 'Le nom de la fonction doit être en snake_case.',
-                { node: func, property: 'ident' }
+                { node: func, property: 'name' }
             );
         }
+
+        if (func.return == 'void') {
+            func.instr.instr.forEach(instr => {
+                if (instr.$type == "Return" && (!!(instr as Return).value)) {
+                    accept('error', "a void function do not return a non void expression", {
+                        node: func, property: 'return'
+                    })
+                }
+            })
+        }
+
+        const names = new Set<string>();
+
+        func.params.forEach(p => {
+            if (names.has(p.name)) {
+                accept('error', 'There is already a parameter with this name', {
+                    node: p,
+                    property: 'name'
+                });
+            }
+            names.add(p.name);
+        });
     }
 
     checkVariableName(
         variable: Declare,
         accept: ValidationAcceptor
     ): void {
-        if (!this.snakeCase.test(variable.var)) {
+        if (!this.snakeCase.test(variable.name)) {
             accept('warning',
                 'Le nom de la variable doit être en snake_case.',
-                { node: variable, property: 'var' }
+                { node: variable, property: 'name' }
             );
         }
     }
@@ -47,36 +81,28 @@ export class SbotValidator {
         param: Param,
         accept: ValidationAcceptor
     ): void {
-        if (!this.snakeCase.test(param.ident)) {
+        if (!this.snakeCase.test(param.name)) {
             accept('warning',
                 'Le nom du paramètre doit être en snake_case.',
-                { node: param, property: 'ident' }
+                { node: param, property: 'name' }
             );
         }
     }
 
-    checkTypeReturnFunction(f: Function_, accept: ValidationAcceptor): void {
-        const returnType = f.return ?? "void";
-        f.instr.instr.forEach(instr => {
-            if (instr.$type == "Return") {
-                switch (returnType) {
-                    case "void": {
-                        if (!!instr.value) {
-                            accept("error", "a void function do not return a non void expression", {
-                                node: instr, property: "value"
-                            });
-                        }
-                    }
-                    case "int": {
-                        if (!instr.value) {
-                            accept("error", "a int function do not return a void expression", {
-                                node: instr, property: "value"
-                            });
-                        } else {
-                        }
-                    }
-                }
-            }
-        })
+    checkParamNumberCall(call: CallInstr | CallExpr, accept: ValidationAcceptor): void {
+        const func = call.func.ref;
+
+        if (!func) return;
+
+        if (call.param.length !== func.params.length) {
+            accept('error',
+                `${func.params.length} attendu(s), mais ${call.param.length} donné(s)`,
+                { node: call, property: 'func' }
+            );
+        }
+    }
+
+    checkInstrBreak(br: Break, accept: ValidationAcceptor): void {
+        
     }
 }
