@@ -1,0 +1,15 @@
+fn main() {
+
+    break;
+    
+    let x: bool = false;
+
+    if x {
+        break;
+    }
+
+    loop true {
+        break;
+    }
+}
+

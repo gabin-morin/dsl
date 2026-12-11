@@ -1,0 +1,15 @@
+fn main() {
+    let a: m = 0;
+    let b: mm = 0;
+    let c: cm = 0;
+    x(a, b, c);
+}
+
+
+fn x(a: m, b: mm) {
+
+}
+
+fn fact(a: int, a: int) {
+    
+}

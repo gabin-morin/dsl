@@ -1,13 +1,14 @@
 fn main() {
     let result: int = factoriel(10);
 
+    factoriel(10);
+}
 
+fn main_t() {
+    
 }
 
 fn factoriel(n: int) -> int {
     return n*factoriel(n-1);
 }
 
-fn Main() -> void {
-    
-}

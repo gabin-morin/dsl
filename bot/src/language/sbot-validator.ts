@@ -9,6 +9,7 @@ export function registerValidationChecks(services: SbotServices) {
     const checks: ValidationChecks<SbotAstType> = {
         Program: validator.checkMain,
         FunctionDeclaration: validator.checkFunction,
+        Return: validator.checkReturnVoid,
         Declare: validator.checkVariableName,
         Param: validator.checkParamName,
         CallExpr: validator.checkParamNumberCall,
@@ -25,7 +26,7 @@ export class SbotValidator {
 
     checkMain(prg: Program, accept: ValidationAcceptor): void {
         if (prg.funcs.filter(e => e.name == "main").length != 1) {
-            accept("error", "Il doit exister une fonction main dans le programme", {
+            accept('error', 'The program must contain exactly one main function.', {
                 node: prg, property: 'funcs'
             })
         }
@@ -37,19 +38,9 @@ export class SbotValidator {
     ): void {
         if (!this.snakeCase.test(func.name)) {
             accept('warning',
-                'Le nom de la fonction doit être en snake_case.',
+                'Function names should follow the snake_case naming convention.',
                 { node: func, property: 'name' }
             );
-        }
-
-        if (func.return == 'void') {
-            func.instr.instr.forEach(instr => {
-                if (instr.$type == "Return" && (!!(instr as Return).value)) {
-                    accept('error', "a void function do not return a non void expression", {
-                        node: func, property: 'return'
-                    })
-                }
-            })
         }
 
         const names = new Set<string>();
@@ -63,6 +54,26 @@ export class SbotValidator {
             }
             names.add(p.name);
         });
+    }
+
+    checkReturnVoid(retrn: Return, accept: ValidationAcceptor): void {
+        if (!retrn.value) {
+            return;
+        }
+        let parent = retrn.$container;
+
+        while (parent) {
+            if (parent.$type === "FunctionDeclaration") {
+                if ((parent as FunctionDeclaration).return === "void") {
+                    accept('error', 'A void function cannot return a value.', {
+                        node: retrn, property: 'value'
+                    });
+                }
+                return;
+            }
+
+            parent = parent.$container;
+        }
     }
 
     checkVariableName(
@@ -103,6 +114,17 @@ export class SbotValidator {
     }
 
     checkInstrBreak(br: Break, accept: ValidationAcceptor): void {
-        
+        let parent = br.$container;
+        while (parent) {
+            if (parent.$type === "Loop") {
+                return;
+            }
+
+            parent = parent.$container;
+        }
+
+        accept('error', 'Break must be inside a loop', {
+            node: br
+        });
     }
 }
