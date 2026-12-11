@@ -4,7 +4,7 @@ fn main() {
     factoriel(10);
 }
 
-fn main_t() {
+fn main() {
     
 }
 

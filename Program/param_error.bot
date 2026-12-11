@@ -3,13 +3,15 @@ fn main() {
     let b: mm = 0;
     let c: cm = 0;
     x(a, b, c);
-}
+}œ
 
 
 fn x(a: m, b: mm) {
 
+    let a: int = 0;
+
 }
 
 fn fact(a: int, a: int) {
-    
+
 }
