@@ -1,6 +1,11 @@
 import * as AST from './sbot-visitor.js'
+import { GeneralComparatorOperator } from './sbot-visitor.js';
 
 export class Compiler implements AST.SbotVisitor {
+
+    visitCondition(node: AST.Condition): string {
+        return node.value.accept(this);
+    }
 
     visitBlock(node: AST.Block) {
         let code = "";
@@ -18,23 +23,23 @@ export class Compiler implements AST.SbotVisitor {
     }
 
     visitBool(node: AST.Bool) {
-        throw new Error('Method not implemented.');
+        return node.v ? "true" : "false";
     }
 
     visitLogicalComparator(node: AST.LogicalComparator) {
-        throw new Error('Method not implemented.');
+        return `${node.a.accept(this)} ${node.op} ${node.b.accept(this)}`;
     }
 
     visitLogics(node: AST.Logics) {
-        throw new Error('Method not implemented.');
+        return `${node.a.accept(this)} ${node.op} ${node.b.accept(this)}`;
     }
 
     visitNot(node: AST.Not) {
-        throw new Error('Method not implemented.');
+        return `!${node.a.accept(this)}`;
     }
 
     visitNumberComparator(node: AST.NumberComparator) {
-        throw new Error('Method not implemented.');
+        return `${node.a.accept(this)} ${node.op} ${node.b.accept(this)}`;
     }
 
     visitCallExpr(node: AST.CallExpr): string {
@@ -169,11 +174,11 @@ export class Compiler implements AST.SbotVisitor {
 
     visitLoop(node: AST.Loop) {
         return `loop ${node.cond} {
-            ${node.do_.instr.map(i => i.accept(this))    
-        }`;
+            ${node.do_.instr.map(i => i.accept(this))
+            }`;
     }
 
-    visitMove(node: AST.Move) : string {
+    visitMove(node: AST.Move): string {
         throw new Error('Method not implemented.');
     }
 
@@ -181,15 +186,15 @@ export class Compiler implements AST.SbotVisitor {
         return `return ${node.value.accept(this)};`;
     }
 
-    visitSetSpeed(node: AST.SetSpeed): string  {
+    visitSetSpeed(node: AST.SetSpeed): string {
         throw new Error('Method not implemented.');
     }
 
-    visitTurn(node: AST.Turn): string  {
+    visitTurn(node: AST.Turn): string {
         throw new Error('Method not implemented.');
     }
 
-    visitTurnExp(node: AST.TurnExp) : string {
+    visitTurnExp(node: AST.TurnExp): string {
         throw new Error('Method not implemented.');
     }
 

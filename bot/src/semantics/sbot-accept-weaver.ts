@@ -24,6 +24,7 @@ export class SbotAcceptWeaver {
     private readonly checks: Weaver = {
         Block: this.weaveBlock,
         Bool: this.weaveBool,
+        Condition: this.weaveCondition,
         LogicalComparator: this.weaveLogicalComparator,
         Logics: this.weaveLogics,
         Not: this.weaveNot,
@@ -83,6 +84,10 @@ export class SbotAcceptWeaver {
     
     weaveBool(node : InterfaceAST.Bool) : void {
         (<any> node).accept = (visitor: SbotVisitor) => { return visitor.visitBool(node as unknown as ClassAST.Bool); }
+    }
+    
+    weaveCondition(node : InterfaceAST.Condition) : void {
+        (<any> node).accept = (visitor: SbotVisitor) => { return visitor.visitCondition(node as unknown as ClassAST.Condition); }
     }
     
     weaveLogicalComparator(node : InterfaceAST.LogicalComparator) : void {

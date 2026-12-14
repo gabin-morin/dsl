@@ -14,6 +14,7 @@ export interface SbotVisitor {
     visitExpr(node : Expr) : any;
     visitBooleanExpr(node : BooleanExpr) : any;
     visitBool(node : Bool) : any;
+    visitCondition(node : Condition) : any;
     visitLogicalComparator(node : LogicalComparator) : any;
     visitLogics(node : Logics) : any;
     visitNot(node : Not) : any;
@@ -67,6 +68,7 @@ export abstract class SbotValidationVisitor {
     abstract visitExpr(node : Expr) : any;
     abstract visitBooleanExpr(node : BooleanExpr) : any;
     abstract visitBool(node : Bool) : any;
+    abstract visitCondition(node : Condition) : any;
     abstract visitLogicalComparator(node : LogicalComparator) : any;
     abstract visitLogics(node : Logics) : any;
     abstract visitNot(node : Not) : any;
@@ -166,10 +168,20 @@ export function isBool(node: unknown): node is Bool {
 }
 
 
+export type Condition = Acceptor & Omit<ASTInterfaces.Condition, '$container' | 'value'> & {
+    $container: If | Loop;
+    value: BooleanExpr;
+}
+
+export function isCondition(node: unknown): node is Condition {
+    return ASTInterfaces.isCondition(node) && isAcceptor(node);
+}
+
+
 export type LogicalComparator = Acceptor & Omit<ASTInterfaces.LogicalComparator, 'op' | 'a' | 'b'> & {
     op: GeneralComparatorOperator;
-    a: Expr;
-    b: Expr;
+    a: BooleanExpr;
+    b: BooleanExpr;
 }
 
 export function isLogicalComparator(node: unknown): node is LogicalComparator {
@@ -179,8 +191,8 @@ export function isLogicalComparator(node: unknown): node is LogicalComparator {
 
 export type Logics = Acceptor & Omit<ASTInterfaces.Logics, 'op' | 'a' | 'b'> & {
     op: BooleanOperator;
-    a: Expr;
-    b: Expr;
+    a: BooleanExpr;
+    b: BooleanExpr;
 }
 
 export function isLogics(node: unknown): node is Logics {
@@ -189,7 +201,7 @@ export function isLogics(node: unknown): node is Logics {
 
 
 export type Not = Acceptor & Omit<ASTInterfaces.Not, 'a'> & {
-    a: Expr;
+    a: BooleanExpr;
 }
 
 export function isNot(node: unknown): node is Not {
@@ -199,8 +211,8 @@ export function isNot(node: unknown): node is Not {
 
 export type NumberComparator = Acceptor & Omit<ASTInterfaces.NumberComparator, 'op' | 'a' | 'b'> & {
     op: NumberComparatorOperator;
-    a: Expr;
-    b: Expr;
+    a: NumberExpr;
+    b: NumberExpr;
 }
 
 export function isNumberComparator(node: unknown): node is NumberComparator {
@@ -227,8 +239,8 @@ export function isNumberExpr(node: unknown): node is NumberExpr {
 
 export type Arithm = Acceptor & Omit<ASTInterfaces.Arithm, 'op' | 'a' | 'b'> & {
     op: NumberOperator;
-    a: Expr;
-    b: Expr;
+    a: NumberExpr;
+    b: NumberExpr;
 }
 
 export function isArithm(node: unknown): node is Arithm {
@@ -272,7 +284,7 @@ export function isM(node: unknown): node is M {
 
 
 export type Minus = Acceptor & Omit<ASTInterfaces.Minus, 'a'> & {
-    a: Expr;
+    a: NumberExpr;
 }
 
 export function isMinus(node: unknown): node is Minus {
@@ -366,7 +378,7 @@ export function isDeclare(node: unknown): node is Declare {
 
 
 export type If = Acceptor & Omit<ASTInterfaces.If, 'cond' | 'if_' | 'else_'> & {
-    cond: Expr;
+    cond: Condition;
     if_: Block;
     else_: Block;
 }
@@ -377,7 +389,7 @@ export function isIf(node: unknown): node is If {
 
 
 export type Loop = Acceptor & Omit<ASTInterfaces.Loop, 'cond' | 'do_'> & {
-    cond: Expr;
+    cond: Condition;
     do_: Block;
 }
 
@@ -387,7 +399,7 @@ export function isLoop(node: unknown): node is Loop {
 
 
 export type Move = Acceptor & Omit<ASTInterfaces.Move, 'value' | 'side'> & {
-    value: Expr;
+    value: NumberExpr;
     side: Side;
 }
 
@@ -406,7 +418,7 @@ export function isReturn(node: unknown): node is Return {
 
 
 export type SetSpeed = Acceptor & Omit<ASTInterfaces.SetSpeed, 'value'> & {
-    value: Expr;
+    value: NumberExpr;
 }
 
 export function isSetSpeed(node: unknown): node is SetSpeed {
@@ -424,7 +436,7 @@ export function isTurn(node: unknown): node is Turn {
 
 
 export type TurnExp = Acceptor & Omit<ASTInterfaces.TurnExp, 'value'> & {
-    value: Expr;
+    value: NumberExpr;
 }
 
 export function isTurnExp(node: unknown): node is TurnExp {

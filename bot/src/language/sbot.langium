@@ -178,14 +178,6 @@ interface Var extends Expr {
     v: @VariableDeclaration
 }
 
-interface NumberVar extends Var, NumberExpr {}
-
-interface BooleanVar extends Var, BooleanExpr {}
-
-interface NumberCall extends CallExpr, NumberExpr {}
-
-interface BooleanCall extends CallExpr, BooleanExpr {}
-
 // ==========================================
 // OPERATIONS
 // ==========================================
@@ -336,7 +328,7 @@ SetSpeed returns SetSpeed:
 // ==========================================
 
 Expr returns Expr:
-    NumberExpr | BooleanExpr;
+    NumberExpr | BooleanExpr | CallExpr | Var;
 
 NumberExpr returns NumberExpr:
     AddExpr;
@@ -359,8 +351,6 @@ NumberPrimary returns NumberExpr:
     '(' NumberExpr ')'
     | FrontDistance
     | Timestamp
-    | NumberCall
-    | NumberVar
     | M | MM | CM
     | Degree | Radian
     | Int;
@@ -399,29 +389,12 @@ Not returns Not:
 BooleanPrimary returns BooleanExpr:
     'bool' '(' BooleanExpr ')'
     | NumberComparison
-    | BooleanCall
-    | BooleanVar
     | Bool;
 
 NumberComparison returns NumberComparator:
     '[' a=NumberExpr
     op=('==' | '!=' | '<' | '>' | '<=' | '>=')
     b=NumberExpr ']';
-
-NumberVar returns NumberVar:
-    v=[VariableDeclaration:ID];
-
-BooleanVar returns BooleanVar:
-    '?' v=[VariableDeclaration:ID];
-
-NumberCall returns NumberCall:
-    func=[FunctionDeclaration:ID]
-    '(' (param+=Expr (',' param+=Expr)*)? ')';
-
-BooleanCall returns BooleanCall:
-    '?' func=[FunctionDeclaration:ID]
-    '(' (param+=Expr (',' param+=Expr)*)? ')';
-
 
 
 // Condition returns BooleanExpr:
