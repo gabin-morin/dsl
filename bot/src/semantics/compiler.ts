@@ -1,17 +1,24 @@
 import * as AST from './sbot-visitor.js'
-import { GeneralComparatorOperator } from './sbot-visitor.js';
 
 export class Compiler implements AST.SbotVisitor {
+
+    visitVariableDeclaration(node: AST.VariableDeclaration) {
+        switch (node.$type) {
+            case "Declare":
+                return (node as AST.Declare).accept(this);
+            case "Param":
+                return (node as AST.Param).accept(this);
+        }
+    }
 
     visitCondition(node: AST.Condition): string {
         return node.value.accept(this);
     }
 
-    visitBlock(node: AST.Block) {
-        let code = "";
-        node.instr.forEach(i => {
-            code += this.visitInstr(i) + "\n";
-        })
+    visitBlock(node: AST.Block): string {
+        return node.instr
+            .map(i => i.accept(this))
+            .join("\n");
     }
 
     visitExpr(node: AST.Expr) {
@@ -30,8 +37,9 @@ export class Compiler implements AST.SbotVisitor {
         return `${node.a.accept(this)} ${node.op} ${node.b.accept(this)}`;
     }
 
-    visitLogics(node: AST.Logics) {
-        return `${node.a.accept(this)} ${node.op} ${node.b.accept(this)}`;
+    visitLogics(node: AST.Logics): string {
+        const op = node.op === "xor" ? "!=" : node.op;
+        return `(${node.a.accept(this)} ${op} ${node.b.accept(this)})`;
     }
 
     visitNot(node: AST.Not) {
@@ -49,58 +57,68 @@ export class Compiler implements AST.SbotVisitor {
     }
 
     visitNumberExpr(node: AST.NumberExpr) {
-        throw new Error('Method not implemented.');
+        return node.accept(this);
     }
 
-    visitArithm(node: AST.Arithm) {
-        throw new Error('Method not implemented.');
+    visitArithm(node: AST.Arithm): string {
+        return `(${node.a.accept(this)} ${node.op} ${node.b.accept(this)})`;
     }
 
-    visitCM(node: AST.CM) {
-        throw new Error('Method not implemented.');
+    visitCM(node: AST.CM): string {
+        return (node.v)+"";
     }
 
     visitDegree(node: AST.Degree) {
-        throw new Error('Method not implemented.');
+        return node.v + "";
     }
 
     visitFrontDistance(node: AST.FrontDistance) {
-        throw new Error('Method not implemented.');
+        return "front distance";
+
     }
 
     visitInt(node: AST.Int) {
-        throw new Error('Method not implemented.');
+        return node.v + "";
     }
 
     visitM(node: AST.M) {
-        throw new Error('Method not implemented.');
+        return (node.v);
     }
 
     visitMinus(node: AST.Minus) {
-        throw new Error('Method not implemented.');
+        return `-${node.a.accept(this)}`
     }
 
     visitMM(node: AST.MM) {
-        throw new Error('Method not implemented.');
+        return node.v + "";
     }
 
     visitRadian(node: AST.Radian) {
-        throw new Error('Method not implemented.');
+        return (node.v)+"";
     }
 
-    visitTimestamp(node: AST.Timestamp) {
-        throw new Error('Method not implemented.');
+    visitTimestamp(node: AST.Timestamp): string {
+        return "millis()";
     }
 
     visitVar(node: AST.Var) {
-        throw new Error('Method not implemented.');
+        return `${node.v.ref!.name}${multipler(node.v.ref!.type)}`;
     }
 
     visitFunctionDeclaration(node: AST.FunctionDeclaration): string {
-        let name = `${node.return} ${node.name}`;
-        let param = node.params.map(p => p.accept(this)).join(", ");
-        let instr = node.instr.instr.map(c => c.accept(this)).join("");
-        return `${name}(${param})\n{${instr}}`;
+        const type = getType(node.return);
+
+        const name = node.name === "main"
+            ? "sbot_main"
+            : node.name;
+
+        const param = node.params
+            .map(p => p.accept(this))
+            .join(", ");
+
+        const instr = node.instr.accept(this);
+
+        return `${type} ${name}(${param}) \n{\n${instr}\n}`;
     }
 
     visitInstr(node: AST.Instr): string {
@@ -139,7 +157,7 @@ export class Compiler implements AST.SbotVisitor {
                 return this.visitTurnExp(node as AST.TurnExp);
             }
             default:
-                throw new Error('Method not implemented.');
+                throw new Error('Instr not implemented.');
 
         }
     }
@@ -159,57 +177,92 @@ export class Compiler implements AST.SbotVisitor {
     }
 
     visitDeclare(node: AST.Declare): string {
-        return `let ${node.name}: ${node.type} = ${node.value.accept(this)};`;
+        const type = getType(node.type);
+
+        if (node.value) {
+            return `${type} ${node.name} = ${node.value.accept(this)};`;
+        }
+
+        return `${type} ${node.name};`;
     }
 
-    visitIf(node: AST.If) {
-        return `
-            if ${node.cond.accept(this)} {
-                ${node.if_.instr.map(i => i.accept(this)).join("")}
-            } ${node.else_ ? `else {
-                ${node.else_.instr.map(i => i.accept(this)).join("")}
-            }` : ""}`
-            ;
+    visitIf(node: AST.If): string {
+        return `if (${node.cond.accept(this)}) {\n${node.if_.accept(this)}
+            }${node.else_ ? ` else {\n${node.else_.accept(this)}\n}` : ""}`;
     }
 
-    visitLoop(node: AST.Loop) {
-        return `loop ${node.cond} {
-            ${node.do_.instr.map(i => i.accept(this))
-            }`;
+    visitLoop(node: AST.Loop): string {
+        return `loop (${node.cond.accept(this)}) {\n${node.do_.accept(this)}\n}`;
     }
 
     visitMove(node: AST.Move): string {
-        throw new Error('Method not implemented.');
+        return "ahaha le move";
     }
 
     visitReturn(node: AST.Return): string {
-        return `return ${node.value.accept(this)};`;
+        return node.value
+            ? `return ${node.value.accept(this)};`
+            : "return;";
     }
 
     visitSetSpeed(node: AST.SetSpeed): string {
-        throw new Error('Method not implemented.');
+        return "ahah la speed"
     }
 
     visitTurn(node: AST.Turn): string {
-        throw new Error('Method not implemented.');
+        return "ahah la turn"
     }
 
     visitTurnExp(node: AST.TurnExp): string {
-        throw new Error('Method not implemented.');
+        return "ahah turn exp edcpmlvk^foipnd jmvl"
     }
 
     visitProgram(node: AST.Program): string {
-        let code = "";
-        node.funcs.forEach(f => code += this.visitFunctionDeclaration(f));
-        return code;
-    }
-
-    visitVariableDeclaration(node: AST.VariableDeclaration) {
-        throw new Error('Method not implemented.');
+        let code = `#include <cstdint>\n#include <Arduino.h>\n\n`;
+        node.funcs.forEach(f => code += this.visitFunctionDeclaration(f) + "\n\n");
+        return `${code}\nvoid setup() \n{\n    Serial.begin(9600);\n    sbot_main();\n}\n\nvoid loop() \n{\n}`;
     }
 
     visitParam(node: AST.Param) {
-        return node.type + " " + node.name;
+        return `${getType(node.type)} ${node.name}`;
     }
 
+}
+
+function getType(type?: AST.ReturnFunctionType): string {
+    switch (type) {
+        case "int":
+            return "int32_t";
+
+        case "bool":
+            return "bool";
+
+        case "m":
+        case "mm":
+        case "cm":
+        case "degree":
+        case "radian":
+            return "int32_t";
+
+        case "void":
+        case undefined:
+            return "void";
+    }
+}
+
+function multipler(type: AST.VarType): string {
+    switch (type) {
+        case "m":
+            return "*1000";
+        case "cm":
+            return "*10";
+        case "radian":
+            return "*(3.14159265/180)";
+        case "mm":
+        case "bool":
+        case "degree":
+        case "int":
+        case undefined:
+            return "";
+    }
 }

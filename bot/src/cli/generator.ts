@@ -1,21 +1,37 @@
 import type { Program } from '../language/generated/ast.js';
-import { expandToNode, joinToNode, toString } from 'langium/generate';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { extractDestinationAndName } from './cli-util.js';
 
-export function generateJavaScript(program: Program, filePath: string, destination: string | undefined): string {
-    const data = extractDestinationAndName(filePath, destination);
-    const generatedFilePath = `${path.join(data.destination, data.name)}.js`;
+import { isProgram } from '../semantics/sbot-visitor.js';
+import { Compiler } from '../semantics/compiler.js';
 
-    const fileNode = expandToNode`
-        "use strict";
-        ${joinToNode(program.funcs, func => `// Function: ${func.name}`, { appendNewLineIfNotEmpty: true })}
-    `.appendNewLineIfNotEmpty();
+export function generateJavaScript(
+    program: Program,
+    filePath: string,
+    destination: string | undefined
+): string {
+
+    const data = extractDestinationAndName(filePath, destination);
+
+    const generatedFilePath =
+        `${path.join(data.destination, data.name)}.ino`;
+
+    if (!isProgram(program)) {
+        throw new Error("Program does not have an accept method");
+    }
+
+    // Création du visiteur de compilation
+    const visitor = new Compiler();
+
+    // Parcours de l'AST et génération du JavaScript
+    const code = program.accept(visitor);
 
     if (!fs.existsSync(data.destination)) {
         fs.mkdirSync(data.destination, { recursive: true });
     }
-    fs.writeFileSync(generatedFilePath, toString(fileNode));
+
+    fs.writeFileSync(generatedFilePath, code);
+
     return generatedFilePath;
 }

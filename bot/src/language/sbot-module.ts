@@ -2,6 +2,7 @@ import { type Module, inject } from 'langium';
 import { createDefaultModule, createDefaultSharedModule, type DefaultSharedModuleContext, type LangiumServices, type LangiumSharedServices, type PartialLangiumServices } from 'langium/lsp';
 import { SbotGeneratedModule, SbotGeneratedSharedModule } from './generated/module.js';
 import { SbotValidator, registerValidationChecks } from './sbot-validator.js';
+import { SbotAcceptWeaver } from '../semantics/sbot-accept-weaver.js';
 
 /**
  * Declaration of custom services - add your own service classes here.
@@ -9,6 +10,9 @@ import { SbotValidator, registerValidationChecks } from './sbot-validator.js';
 export type SbotAddedServices = {
     validation: {
         SbotValidator: SbotValidator
+    }
+    visitors: {
+        SbotAcceptWeaver: SbotAcceptWeaver
     }
 }
 
@@ -26,6 +30,10 @@ export type SbotServices = LangiumServices & SbotAddedServices
 export const SbotModule: Module<SbotServices, PartialLangiumServices & SbotAddedServices> = {
     validation: {
         SbotValidator: () => new SbotValidator()
+    },
+    visitors: {
+        SbotAcceptWeaver: (services) =>
+            new SbotAcceptWeaver(services)
     }
 };
 
@@ -58,6 +66,7 @@ export function createSbotServices(context: DefaultSharedModuleContext): {
         SbotModule
     );
     shared.ServiceRegistry.register(Sbot);
+    void Sbot.visitors.SbotAcceptWeaver;
     registerValidationChecks(Sbot);
     if (!context.connection) {
         // We don't run inside a language server

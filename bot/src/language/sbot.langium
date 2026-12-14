@@ -5,15 +5,10 @@ grammar Sbot
 // ==========================================
 
 type Distance = 'm' | 'mm' | 'cm';
-
 type RawType = 'int' | 'bool';
-
 type TypeRota = 'degree' | 'radian';
-
 type VoidType = 'void';
-
 type VarType = Distance | RawType | TypeRota;
-
 type ReturnFunctionType = VarType | VoidType;
 
 type Side =
@@ -27,16 +22,10 @@ type Side =
     | 'back_right';
 
 type NumberOperator = '+' | '-' | '*' | '/';
-
 type BooleanOperator = '&&' | '||' | 'xor';
-
 type GeneralComparatorOperator = '==' | '!=';
-
 type OrderComparatorOperator = '<' | '>' | '<=' | '>=';
-
-type NumberComparatorOperator =
-    GeneralComparatorOperator | OrderComparatorOperator;
-
+type NumberComparatorOperator = GeneralComparatorOperator | OrderComparatorOperator;
 
 // ==========================================
 // STRUCTURE DU PROGRAMME
@@ -48,7 +37,7 @@ interface Program {
 
 interface FunctionDeclaration {
     name: string
-    return: ReturnFunctionType
+    return?: ReturnFunctionType
     params: Param[]
     instr: Block
 }
@@ -71,7 +60,7 @@ interface Block {
 interface Instr {}
 
 interface Condition extends BooleanExpr {
-    value: BooleanExpr
+    value: Expr
 }
 
 interface If extends Instr {
@@ -105,7 +94,6 @@ interface CallInstr extends Instr {
     param: Expr[]
 }
 
-
 // ==========================================
 // COMMANDES DU ROBOT
 // ==========================================
@@ -115,16 +103,16 @@ interface Turn extends Instr {
 }
 
 interface Move extends Instr {
-    value: NumberExpr
+    value: Expr
     side: Side
 }
 
 interface TurnExp extends Instr {
-    value: NumberExpr
+    value: Expr
 }
 
 interface SetSpeed extends Instr {
-    value: NumberExpr
+    value: Expr
 }
 
 // ==========================================
@@ -132,19 +120,11 @@ interface SetSpeed extends Instr {
 // ==========================================
 
 interface Expr {}
-
 interface NumberExpr extends Expr {}
-
 interface BooleanExpr extends Expr {}
 
 interface FrontDistance extends NumberExpr {}
-
 interface Timestamp extends NumberExpr {}
-
-interface CallExpr extends Expr {
-    func: @FunctionDeclaration
-    param: Expr[]
-}
 
 interface Int extends NumberExpr {
     v: number
@@ -178,42 +158,46 @@ interface Var extends Expr {
     v: @VariableDeclaration
 }
 
+interface CallExpr extends Expr {
+    func: @FunctionDeclaration
+    param: Expr[]
+}
+
 // ==========================================
 // OPERATIONS
 // ==========================================
 
 interface Arithm extends NumberExpr {
     op: NumberOperator
-    a: NumberExpr
-    b: NumberExpr
+    a: Expr
+    b: Expr
 }
 
 interface Logics extends BooleanExpr {
     op: BooleanOperator
-    a: BooleanExpr
-    b: BooleanExpr
+    a: Expr
+    b: Expr
 }
 
 interface LogicalComparator extends BooleanExpr {
     op: GeneralComparatorOperator
-    a: BooleanExpr
-    b: BooleanExpr
+    a: Expr
+    b: Expr
 }
 
 interface NumberComparator extends BooleanExpr {
     op: NumberComparatorOperator
-    a: NumberExpr
-    b: NumberExpr
+    a: Expr
+    b: Expr
 }
 
 interface Not extends BooleanExpr {
-    a: BooleanExpr
+    a: Expr
 }
 
 interface Minus extends NumberExpr {
-    a: NumberExpr
+    a: Expr
 }
-
 
 // ==========================================
 // GRAMMAIRE : PROGRAMME
@@ -307,7 +291,7 @@ Turn returns Turn:
     ')' ';';
 
 TurnExp returns TurnExp:
-    'turn' '(' value=NumberExpr ')' ';';
+    'turn' '(' value=Expr ')' ';';
 
 Move returns Move:
     'move' '('
@@ -317,156 +301,80 @@ Move returns Move:
         | 'forward_left' | 'forward_right'
         | 'back_left' | 'back_right'
     )
-    ',' value=NumberExpr
+    ',' value=Expr
     ')' ';';
 
 SetSpeed returns SetSpeed:
-    'set_speed' '(' value=NumberExpr ')' ';';
+    'set_speed' '(' value=Expr ')' ';';
 
 // ==========================================
 // GRAMMAIRE : EXPRESSIONS
 // ==========================================
 
-Expr returns Expr:
-    NumberExpr | BooleanExpr | CallExpr | Var;
-
-NumberExpr returns NumberExpr:
-    AddExpr;
-
-AddExpr returns NumberExpr:
-    MultExpr
-    ({Arithm.a=current} op=('+' | '-') b=MultExpr)*;
-
-MultExpr returns NumberExpr:
-    NumberUnary
-    ({Arithm.a=current} op=('*' | '/') b=NumberUnary)*;
-
-NumberUnary returns NumberExpr:
-    Minus | NumberPrimary;
-
-Minus returns Minus:
-    '-' a=NumberUnary;
-
-NumberPrimary returns NumberExpr:
-    '(' NumberExpr ')'
-    | FrontDistance
-    | Timestamp
-    | M | MM | CM
-    | Degree | Radian
-    | Int;
-
 Condition returns Condition:
-    value=BooleanExpr;
+    value=Expr;
 
-BooleanExpr returns BooleanExpr:
+// Un seul point d'entree pour eviter les alternatives ambigues.
+Expr returns Expr:
     OrExpr;
 
-OrExpr returns BooleanExpr:
+OrExpr returns Expr:
     XorExpr
     ({Logics.a=current} op='||' b=XorExpr)*;
 
-XorExpr returns BooleanExpr:
+XorExpr returns Expr:
     AndExpr
     ({Logics.a=current} op='xor' b=AndExpr)*;
 
-AndExpr returns BooleanExpr:
+AndExpr returns Expr:
     EqualityExpr
     ({Logics.a=current} op='&&' b=EqualityExpr)*;
 
-EqualityExpr returns BooleanExpr:
-    BooleanUnary
+// Egalite : les types des deux operandes sont verifies par le validateur.
+EqualityExpr returns Expr:
+    CompareExpr
     ({LogicalComparator.a=current}
         op=('==' | '!=')
-        b=BooleanUnary
-    )*;
+        b=CompareExpr)*;
 
-BooleanUnary returns BooleanExpr:
-    Not | BooleanPrimary;
+// Comparaisons d'ordre, sans crochets.
+CompareExpr returns Expr:
+    AddExpr
+    ({NumberComparator.a=current}
+        op=('<' | '>' | '<=' | '>=')
+        b=AddExpr)?;
+
+AddExpr returns Expr:
+    MultExpr
+    ({Arithm.a=current}
+        op=('+' | '-')
+        b=MultExpr)*;
+
+MultExpr returns Expr:
+    UnaryExpr
+    ({Arithm.a=current}
+        op=('*' | '/')
+        b=UnaryExpr)*;
+
+UnaryExpr returns Expr:
+    Not | Minus | PrimaryExpr;
 
 Not returns Not:
-    '!' a=BooleanUnary;
+    '!' a=UnaryExpr;
 
-BooleanPrimary returns BooleanExpr:
-    'bool' '(' BooleanExpr ')'
-    | NumberComparison
-    | Bool;
+Minus returns Minus:
+    '-' a=UnaryExpr;
 
-NumberComparison returns NumberComparator:
-    '[' a=NumberExpr
-    op=('==' | '!=' | '<' | '>' | '<=' | '>=')
-    b=NumberExpr ']';
-
-
-// Condition returns BooleanExpr:
-//     Expr;
-
-// Expr returns Expr:
-//     OrExpr;
-
-// OrExpr returns Expr:
-//     XorExpr
-//     ({Logics.a=current} op='||' b=XorExpr)*;
-
-// XorExpr returns Expr:
-//     AndExpr
-//     ({Logics.a=current} op='xor' b=AndExpr)*;
-
-// AndExpr returns Expr:
-//     EqualityExpr
-//     ({Logics.a=current} op='&&' b=EqualityExpr)*;
-
-// EqualityExpr returns Expr:
-//     CompareExpr
-//     ({LogicalComparator.a=current}
-//         op=('==' | '!=')
-//         b=CompareExpr
-//     )*;
-
-// CompareExpr returns Expr:
-//     AddExpr
-//     ({NumberComparator.a=current}
-//         op=('<' | '>' | '<=' | '>=')
-//         b=AddExpr
-//     )?;
-
-// AddExpr returns Expr:
-//     MultExpr
-//     ({Arithm.a=current}
-//         op=('+' | '-')
-//         b=MultExpr
-//     )*;
-
-// MultExpr returns Expr:
-//     UnaryExpr
-//     ({Arithm.a=current}
-//         op=('*' | '/')
-//         b=UnaryExpr
-//     )*;
-
-// UnaryExpr returns Expr:
-//     Not
-//     | Minus
-//     | PrimaryExpr;
-
-// Not returns Not:
-//     '!' a=UnaryExpr;
-
-// Minus returns Minus:
-//     '-' a=UnaryExpr;
-
-// PrimaryExpr returns Expr:
-//     '(' Expr ')'
-//     | FrontDistance
-//     | Timestamp
-//     | CallExpr
-//     | Var
-//     | Bool
-//     | M
-//     | MM
-//     | CM
-//     | Degree
-//     | Radian
-//     | Int;
+PrimaryExpr returns Expr:
+    '(' Expr ')'
+    | FrontDistance
+    | Timestamp
+    | CallExpr
+    | Var
+    | Bool
+    | M | MM | CM
+    | Degree | Radian
+    | Int;
 
 // ==========================================
 // GRAMMAIRE : EXPRESSIONS ELEMENTAIRES
@@ -479,19 +387,19 @@ Bool returns Bool:
     v=BOOLEAN;
 
 M returns M:
-    v=INT 'm';
+    v=INT;
 
 MM returns MM:
-    v=INT 'mm';
+    v=INT;
 
 CM returns CM:
-    v=INT 'cm';
+    v=INT;
 
 Degree returns Degree:
-    v=INT 'degree';
+    v=INT;
 
 Radian returns Radian:
-    v=INT 'radian';
+    v=INT;
 
 Var returns Var:
     v=[VariableDeclaration:ID];
@@ -501,10 +409,10 @@ CallExpr returns CallExpr:
     '(' (param+=Expr (',' param+=Expr)*)? ')';
 
 FrontDistance returns FrontDistance:
-    {FrontDistance} 'front_distance' '(' ')';
+    {FrontDistance} 'front_distance';
 
 Timestamp returns Timestamp:
-    {Timestamp} 'get_timestamp' '(' ')';
+    {Timestamp} 'get_timestamp';
 
 // ==========================================
 // TERMINAUX

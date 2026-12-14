@@ -1,6 +1,9 @@
 import * as AST from './sbot-visitor.js'
 
 export class Interpreter implements AST.SbotVisitor {
+    visitCondition(node: AST.Condition) {
+        throw new Error('Method not implemented.');
+    }
     
     visitBlock(node: AST.Block) {
         throw new Error('Method not implemented.');

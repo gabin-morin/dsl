@@ -170,7 +170,7 @@ export function isBool(node: unknown): node is Bool {
 
 export type Condition = Acceptor & Omit<ASTInterfaces.Condition, '$container' | 'value'> & {
     $container: If | Loop;
-    value: BooleanExpr;
+    value: Expr;
 }
 
 export function isCondition(node: unknown): node is Condition {
@@ -180,8 +180,8 @@ export function isCondition(node: unknown): node is Condition {
 
 export type LogicalComparator = Acceptor & Omit<ASTInterfaces.LogicalComparator, 'op' | 'a' | 'b'> & {
     op: GeneralComparatorOperator;
-    a: BooleanExpr;
-    b: BooleanExpr;
+    a: Expr;
+    b: Expr;
 }
 
 export function isLogicalComparator(node: unknown): node is LogicalComparator {
@@ -191,8 +191,8 @@ export function isLogicalComparator(node: unknown): node is LogicalComparator {
 
 export type Logics = Acceptor & Omit<ASTInterfaces.Logics, 'op' | 'a' | 'b'> & {
     op: BooleanOperator;
-    a: BooleanExpr;
-    b: BooleanExpr;
+    a: Expr;
+    b: Expr;
 }
 
 export function isLogics(node: unknown): node is Logics {
@@ -201,7 +201,7 @@ export function isLogics(node: unknown): node is Logics {
 
 
 export type Not = Acceptor & Omit<ASTInterfaces.Not, 'a'> & {
-    a: BooleanExpr;
+    a: Expr;
 }
 
 export function isNot(node: unknown): node is Not {
@@ -211,8 +211,8 @@ export function isNot(node: unknown): node is Not {
 
 export type NumberComparator = Acceptor & Omit<ASTInterfaces.NumberComparator, 'op' | 'a' | 'b'> & {
     op: NumberComparatorOperator;
-    a: NumberExpr;
-    b: NumberExpr;
+    a: Expr;
+    b: Expr;
 }
 
 export function isNumberComparator(node: unknown): node is NumberComparator {
@@ -239,8 +239,8 @@ export function isNumberExpr(node: unknown): node is NumberExpr {
 
 export type Arithm = Acceptor & Omit<ASTInterfaces.Arithm, 'op' | 'a' | 'b'> & {
     op: NumberOperator;
-    a: NumberExpr;
-    b: NumberExpr;
+    a: Expr;
+    b: Expr;
 }
 
 export function isArithm(node: unknown): node is Arithm {
@@ -284,7 +284,7 @@ export function isM(node: unknown): node is M {
 
 
 export type Minus = Acceptor & Omit<ASTInterfaces.Minus, 'a'> & {
-    a: NumberExpr;
+    a: Expr;
 }
 
 export function isMinus(node: unknown): node is Minus {
@@ -399,7 +399,7 @@ export function isLoop(node: unknown): node is Loop {
 
 
 export type Move = Acceptor & Omit<ASTInterfaces.Move, 'value' | 'side'> & {
-    value: NumberExpr;
+    value: Expr;
     side: Side;
 }
 
@@ -418,7 +418,7 @@ export function isReturn(node: unknown): node is Return {
 
 
 export type SetSpeed = Acceptor & Omit<ASTInterfaces.SetSpeed, 'value'> & {
-    value: NumberExpr;
+    value: Expr;
 }
 
 export function isSetSpeed(node: unknown): node is SetSpeed {
@@ -436,7 +436,7 @@ export function isTurn(node: unknown): node is Turn {
 
 
 export type TurnExp = Acceptor & Omit<ASTInterfaces.TurnExp, 'value'> & {
-    value: NumberExpr;
+    value: Expr;
 }
 
 export function isTurnExp(node: unknown): node is TurnExp {
