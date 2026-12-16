@@ -1,5 +1,6 @@
 import { MonacoLanguageClient } from 'monaco-languageclient';
-import { Scene } from './simulator/scene.js';
+import * as monaco from 'monaco-editor';
+import { BaseScene, Scene } from './simulator/scene.js';
 import { Wall } from './lib/wall.js';
 import { Robot } from './lib/robot.js';
 import p5 from "./lib/sketch.js";
@@ -38,22 +39,51 @@ export function setup(client: MonacoLanguageClient, uri: string) {
         console.log(`Hello ${person}!`)
     });
 
-    const typecheck = (async (input: any) => {
+    const typecheck = (async () => {
         console.info('typechecking current code...');
 
         // BONUS : Implement new semantics for typechecking
-        
+        const errors = monaco.editor
+            .getModelMarkers({ resource: monaco.Uri.parse(uri) })
+            .filter(m => m.severity === monaco.MarkerSeverity.Error);
+
         if(errors.length > 0){
-            const modal = document.getElementById("errorModal")! as HTMLElement;
-            
-            modal.style.display = "block";
+            showErrors(errors.map(e => `line ${e.startLineNumber}: ${e.message}`));
         } else {
             const modal = document.getElementById("validModal")! as HTMLElement;
             modal.style.display = "block";
         }
     });
 
-    const execute = (async (scene: Scene) => {
+    function showErrors(messages: string[]) {
+        const body = errorModal.querySelector(".modal-body")! as HTMLElement;
+        body.innerHTML = "";
+        messages.forEach(message => {
+            const line = document.createElement("p");
+            line.textContent = message;
+            body.appendChild(line);
+        });
+        errorModal.style.display = "block";
+    }
+
+    type SimulationResult = {
+        ok: boolean;
+        scene: Scene;
+        log: string[];
+        errors: string[];
+    };
+
+    const onSimulation = (result: SimulationResult) => {
+        result.log.forEach(line => console.info(line));
+        if (!result.ok) {
+            showErrors(result.errors);
+        }
+        execute(result.scene);
+    };
+
+    const execute = (async (scene: Scene = new BaseScene()) => {
+        win.entities = [];
+        win.resetSimulation();
         setupSimulator(scene);
     });
 
@@ -99,11 +129,12 @@ export function setup(client: MonacoLanguageClient, uri: string) {
 
     // Listen to custom notifications coming from the server, here to call the "test" function
     client.onNotification('custom/hello', hello);
+    client.onNotification('custom/simulation', onSimulation);
 
     // Listen to the button click to notify the server to hello the code
     // win.hello is called in the index.html file, line 13
     win.hello = () => client.sendNotification('custom/hello');
     // TODO : to adapt
-    win.execute = execute;
-    win.execute = typecheck;
+    win.execute = () => client.sendNotification('custom/execute', uri);
+    win.typecheck = typecheck;
 }

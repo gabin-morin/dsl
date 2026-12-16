@@ -56,7 +56,6 @@ export class Ray {
         for (var i = 0; i < entities.length; i++) {
             let e = entities[i];
             let entityPOI = e.intersect(this);
-            console.log(entityPOI)
             pois = pois.concat(entityPOI);
         }
 

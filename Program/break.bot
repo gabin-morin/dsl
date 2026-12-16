@@ -6,9 +6,43 @@ fn main() {
 
     if x {
         break;
+    } else {
+        break;
     }
 
     loop true {
+        break;
+    }
+
+    loop true {
+        if x {
+            break;
+        }
+    }
+
+    if true {
+        loop true {
+            break;
+        }
+    }
+    else {
+        loop true {
+            break;
+        }
+    }
+
+    loop true {
+        if x {
+            break;
+        } else {
+            break;
+        }
+    }
+
+    loop true {
+        loop true {
+            break;
+        }
         break;
     }
 }

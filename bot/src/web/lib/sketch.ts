@@ -26,7 +26,7 @@ const sketch = (p: P5) => {
         }
 
         if (win.scene !== null && win.scene && win.scene.timestamps.length > win.lastTimestamp + 1) {
-            win.time += win.deltaTime
+            win.time += p.deltaTime
             updateRobot(p);
         }
 

@@ -29,16 +29,35 @@ export class Robot implements Entities{
         return [] as Vector[];
     }
 
+    turnSpeed:number = 180;
+
     turn(angle:number) : void {
-        // To implement
+        this.rad += angle * Math.PI / 180;
+        this.scene.time += Math.abs(angle) / this.turnSpeed * 1000;
+        this.record();
     }
 
-    move(dist:number) : void {
-        // To implement
+    move(dist:number, offset:number = 0) : void {
+        const heading = this.rad + offset * Math.PI / 180 + (dist < 0 ? Math.PI : 0);
+        const margin = Math.max(this.size.x, this.size.y) / 2;
+        const length = Math.min(Math.abs(dist), Math.max(0, this.distanceTo(heading) - margin));
+        this.pos = this.pos.plus(Vector.fromAngle(heading, length));
+        this.scene.time += length / this.speed * 1000;
+        this.record();
     }
 
     side(dist:number) : void {
-        // To implement
+        this.move(dist, 90);
+    }
+
+    distanceTo(heading:number = this.rad) : number {
+        const ray = new Ray(this.pos, Vector.fromAngle(heading, 100000).scale(-1));
+        const poi = ray.intersect(this.scene.entities);
+        return poi ? poi.minus(this.pos).norm() : Infinity;
+    }
+
+    private record() : void {
+        this.scene.timestamps.push(new Timestamp(this.scene.time, this));
     }
 
     getRay(){
