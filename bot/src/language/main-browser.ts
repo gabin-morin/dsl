@@ -52,11 +52,7 @@ connection.onNotification('custom/execute', async (uri: string) => {
         await shared.workspace.DocumentBuilder.waitUntil(DocumentState.Validated, URI.parse(uri));
         const program = getModelFromUri(uri);
         if (program) {
-            const interpreter = new Interpreter(robot);
-            interpreter.run(program);
-            if (interpreter.stopReason) {
-                robot.log.push(interpreter.stopReason);
-            }
+            new Interpreter(robot).run(program);
         } else {
             errors = getErrors(uri);
             if (errors.length === 0) {
@@ -70,7 +66,6 @@ connection.onNotification('custom/execute', async (uri: string) => {
     connection.sendNotification('custom/simulation', {
         ok: errors.length === 0,
         scene: serializeScene(scene),
-        log: robot.log,
         errors
     });
 });

@@ -1,53 +1,9 @@
 import * as AST from './sbot-visitor.js'
 import { BaseScene, Scene } from '../web/simulator/scene.js'
 
-export interface RobotInterface {
-    move(side: AST.Side, distanceMm: number, speed: number): void;
-    turn(angleDeg: number): void;
-    setSpeed(speed: number): void;
-    getFrontDistance(): number;
-    getTimestamp(): number;
-}
-
-export class SimpleRobot implements RobotInterface {
-    x = 0;
-    y = 0;
-    angle = 0;
-    speed = 0;
-    log: string[] = [];
-    private readonly start = Date.now();
-
-    move(side: AST.Side, distanceMm: number, speed: number): void {
-        const offset = sideAngle(side);
-        const rad = (this.angle + offset) * Math.PI / 180;
-        this.x += Math.cos(rad) * distanceMm;
-        this.y += Math.sin(rad) * distanceMm;
-        this.log.push(`move ${side} ${distanceMm}mm (speed ${speed}) -> (${this.x.toFixed(1)}, ${this.y.toFixed(1)})`);
-    }
-
-    turn(angleDeg: number): void {
-        this.angle = ((this.angle + angleDeg) % 360 + 360) % 360;
-        this.log.push(`turn ${angleDeg}deg -> ${this.angle}deg`);
-    }
-
-    setSpeed(speed: number): void {
-        this.speed = speed;
-        this.log.push(`set_speed ${speed}`);
-    }
-
-    getFrontDistance(): number {
-        return 1000;
-    }
-
-    getTimestamp(): number {
-        return Date.now() - this.start;
-    }
-}
-
 export class ExecutionLimit extends Error {}
 
-export class SceneRobot implements RobotInterface {
-    log: string[] = [];
+export class SceneRobot {
 
     constructor(
         public readonly scene: Scene = new BaseScene(),
@@ -57,20 +13,17 @@ export class SceneRobot implements RobotInterface {
     move(side: AST.Side, distanceMm: number, speed: number): void {
         this.checkLimit();
         this.scene.robot.move(distanceMm, sideAngle(side));
-        this.log.push(`move ${side} ${distanceMm}mm -> (${Math.round(this.scene.robot.pos.x)}, ${Math.round(this.scene.robot.pos.y)})`);
     }
 
     turn(angleDeg: number): void {
         this.checkLimit();
         this.scene.robot.turn(angleDeg);
-        this.log.push(`turn ${angleDeg}deg`);
     }
 
     setSpeed(speed: number): void {
         if (speed > 0) {
             this.scene.robot.speed = speed;
         }
-        this.log.push(`set_speed ${speed}`);
     }
 
     getFrontDistance(): number {
@@ -106,7 +59,7 @@ export class Interpreter implements AST.SbotVisitor {
     stopReason?: string;
 
     constructor(
-        public readonly robot: RobotInterface = new SimpleRobot(),
+        public readonly robot: SceneRobot = new SceneRobot(),
         public readonly maxTicks = 1000000
     ) {}
 

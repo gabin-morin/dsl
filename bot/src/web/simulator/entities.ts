@@ -14,7 +14,7 @@ export class Robot implements Entities{
     scene:Scene;
     pos:Vector;
     size:Vector;
-    rad:number; // stored in radian
+    rad:number;
     speed:number
   
     constructor(pos:Vector, size:Vector, angle:number, speed:number, scene:Scene) {

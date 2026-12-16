@@ -69,12 +69,10 @@ export function setup(client: MonacoLanguageClient, uri: string) {
     type SimulationResult = {
         ok: boolean;
         scene: Scene;
-        log: string[];
         errors: string[];
     };
 
     const onSimulation = (result: SimulationResult) => {
-        result.log.forEach(line => console.info(line));
         if (!result.ok) {
             showErrors(result.errors);
         }

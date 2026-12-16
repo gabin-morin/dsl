@@ -22,7 +22,6 @@
         "bundle": "vite build",
         "bundle:serve": "http-server ./dist --port 5175",
         "dev": "vite",
-        "run:bot": "vite-node scripts/run.ts",
         "dev:debug": "vite --debug --force",
         "serve": "npm run dev",
         "test": "vitest run"
