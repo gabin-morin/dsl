@@ -35,6 +35,8 @@ enum SbotDirection
     SBOT_BACK_RIGHT
 };
 
+void sbot_move(SbotDirection direction, int32_t distanceMM);
+
 // Limites provisoires pour des essais supervises, pas des specifications constructeur.
 const int32_t SBOT_MAX_TEST_SPEED = 100;
 const unsigned long SBOT_MAX_ACTION_MS = 10000UL;

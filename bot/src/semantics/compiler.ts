@@ -494,18 +494,25 @@ function getType(type?: AST.ReturnFunctionType): string {
     }
 }
 
+
 const setup_f = `
-void setup()
-{
-    Serial.begin(9600);
-    Wire.begin();
-
-    sbot_init_robot();
-
-    sbot_main();
-    sbot_stop();
+void setup() {
+  TCCR1B = TCCR1B & 0xf8 | 0x01;
+  TCCR2B = TCCR2B & 0xf8 | 0x01;
+  Omni.PIDEnable(0.31, 0.01, 0, 10);
+  pinMode(RB_TRIG_PIN, OUTPUT);
+  pinMode(RB_ECHO_PIN, INPUT);
 }
 
-void loop()
-{
-}`;
+bool rb_programDone = false;
+
+void loop() {
+  if (!rb_programDone) {
+    rb_start = millis();
+    sbot_main();
+    rb_programDone = true;
+  }
+  Omni.setCarStop();
+  Omni.delayMS(100);
+}
+`;

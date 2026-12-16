@@ -10,252 +10,207 @@
 #include <PID_Beta6.h>
 #include <MotorWheel.h>
 #include <Omni4WD.h>
-#include <Wire.h>
 
-// Brochage et PID repris du sketch RB0021_Omni4WD_PID.ino.
 irqISR(irq1, isr1);
 MotorWheel wheel1(3, 2, 4, 5, &irq1);
+
 irqISR(irq2, isr2);
 MotorWheel wheel2(11, 12, 14, 15, &irq2);
+
 irqISR(irq3, isr3);
 MotorWheel wheel3(9, 8, 16, 17, &irq3);
+
 irqISR(irq4, isr4);
 MotorWheel wheel4(10, 7, 18, 19, &irq4);
+
 Omni4WD Omni(&wheel1, &wheel2, &wheel3, &wheel4);
 
-enum SbotDirection
-{
-    SBOT_FORWARD,
-    SBOT_BACK,
-    SBOT_LEFT,
-    SBOT_RIGHT,
-    SBOT_FORWARD_LEFT,
-    SBOT_FORWARD_RIGHT,
-    SBOT_BACK_LEFT,
-    SBOT_BACK_RIGHT
-};
+// Broches du capteur à ultrasons : à adapter au robot.
+#define RB_TRIG_PIN 6
+#define RB_ECHO_PIN 13
+#define RB_MAX_DISTANCE_MM 4000.0
+#define RB_PAUSE_MS 200
 
-// Prototype explicite
+// Rotation : vitesse demandée à setCarRotateRight / setCarRotateLeft (mm/s), et vitesse
+// à laquelle le robot tourne alors réellement, MESURÉE sur le robot (degrés par seconde).
+// La formule de la bibliothèque Omni4WD (WHEELSPAN = 300 mm par défaut) prévoit 81 °/s,
+// mais le robot tourne deux fois plus vite : Clock 90 calculé avec 81 °/s faisait 180°.
+// Si les virages sont encore faux : nouvelle valeur = valeur actuelle x angle réel / angle demandé.
+#define RB_ROTATION_SPEED 150
+#define RB_ROTATION_DEG_PER_S 162.0
+
+#define RB_FORWARD 0
+#define RB_BACKWARD 1
+#define RB_LEFT 2
+#define RB_RIGHT 3
+
+float rb_speed = 30.0;
+unsigned long rb_start = 0;
+
+void rb_stop() {
+  Omni.setCarStop();
+  Omni.delayMS(RB_PAUSE_MS);
+}
+
+int rb_opposite(int dir) {
+  switch (dir) {
+    case RB_FORWARD:  return RB_BACKWARD;
+    case RB_BACKWARD: return RB_FORWARD;
+    case RB_LEFT:     return RB_RIGHT;
+    default:          return RB_LEFT;
+  }
+}
+
+void rb_move(int dir, float mm) {
+  if (mm < 0) {
+    mm = -mm;
+    dir = rb_opposite(dir);
+  }
+  if (mm == 0) return;
+  int speed = (int) rb_speed;
+  switch (dir) {
+    case RB_FORWARD:  Omni.setCarAdvance(speed); break;
+    case RB_BACKWARD: Omni.setCarBackoff(speed); break;
+    case RB_LEFT:     Omni.setCarLeft(speed); break;
+    default:          Omni.setCarRight(speed); break;
+  }
+  unsigned int durationMs = mm / rb_speed * 1000.0;
+  Omni.delayMS(durationMs);
+  rb_stop();
+}
+
+void rb_turn(bool clockwise, float degrees) {
+  if (degrees < 0) {
+    degrees = -degrees;
+    clockwise = !clockwise;
+  }
+  if (degrees == 0) return;
+  if (clockwise) Omni.setCarRotateRight(RB_ROTATION_SPEED);
+  else Omni.setCarRotateLeft(RB_ROTATION_SPEED);
+  unsigned int durationMs = degrees / RB_ROTATION_DEG_PER_S * 1000.0;
+  Omni.delayMS(durationMs);
+  rb_stop();
+}
+
+void rb_setSpeed(float mmPerSecond) {
+  if (mmPerSecond > 0) rb_speed = mmPerSecond;
+}
+
+float rb_getDistance() {
+  digitalWrite(RB_TRIG_PIN, LOW);
+  delayMicroseconds(2);
+  digitalWrite(RB_TRIG_PIN, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(RB_TRIG_PIN, LOW);
+  unsigned long echoMicroseconds = pulseIn(RB_ECHO_PIN, HIGH, 30000UL);
+  if (echoMicroseconds == 0) return RB_MAX_DISTANCE_MM;
+  float soundSpeedMmPerMicrosecond = 0.343;
+  return echoMicroseconds * soundSpeedMmPerMicrosecond / 2.0;
+}
+
+float rb_getTimestamp() {
+  return millis() - rb_start;
+}
+
+// Adaptateurs Sbot : les quatre directions cardinales et les rotations
+// deleguent directement aux fonctions rb_* du runtime de reference.
+enum SbotDirection {
+    SBOT_FORWARD, SBOT_BACK, SBOT_LEFT, SBOT_RIGHT,
+    SBOT_FORWARD_LEFT, SBOT_FORWARD_RIGHT,
+    SBOT_BACK_LEFT, SBOT_BACK_RIGHT
+};
 void sbot_move(SbotDirection direction, int32_t distanceMM);
 
-// Limites provisoires pour des essais supervises, pas des specifications constructeur.
-const int32_t SBOT_MAX_TEST_SPEED = 100;
-const unsigned long SBOT_MAX_ACTION_MS = 10000UL;
-int64_t sbot_requested_speed = 30;
-
-void sbot_stop()
-{
-    Omni.setCarStop();
-    // setCarStop change seulement la consigne dans cette version de la lib.
-    // Couper egalement la commande PWM ; le robot peut encore rouler par inertie.
-    wheel1.runPWM(0, wheel1.getDesiredDir(), false);
-    wheel2.runPWM(0, wheel2.getDesiredDir(), false);
-    wheel3.runPWM(0, wheel3.getDesiredDir(), false);
-    wheel4.runPWM(0, wheel4.getDesiredDir(), false);
+void sbot_set_speed(int64_t speedMMPS) {
+    rb_setSpeed((float)speedMMPS);
 }
 
-void sbot_init_robot()
-{
-#if defined(TCCR1B) && defined(TCCR2B)
-    TCCR1B = (TCCR1B & 0xf8) | 0x01;
-    TCCR2B = (TCCR2B & 0xf8) | 0x01;
-#endif
-    Omni.PIDEnable(0.31, 0.01, 0, 10);
-    sbot_stop();
+void sbot_stop() {
+    rb_stop();
 }
 
-int32_t front_distance()
-{
-    // Demander une mesure en centimetres
-    Wire.beginTransmission(0x70);
-    Wire.write(0x00);
-    Wire.write(0x51);
-
-    if (Wire.endTransmission() != 0)
-        return -1;
-
-    // Attendre la mesure du capteur
-    delay(70);
-
-    // Selectionner le registre de distance
-    Wire.beginTransmission(0x70);
-    Wire.write(0x02);
-
-    if (Wire.endTransmission() != 0)
-        return -1;
-
-    // Recuperer les deux octets
-    Wire.requestFrom(0x70, 2);
-
-    if (Wire.available() < 2)
-        return -1;
-
-    uint16_t high = Wire.read();
-    uint16_t low = Wire.read();
-
-    uint16_t distance = (high << 8) | low;
-
-    if (distance == 0)
-        return -1;
-
-    // Conversion en millimetres
-    return (int32_t)distance * 10L;
-}
-
-void sbot_set_speed(int64_t speedMMPS)
-{
-    sbot_requested_speed = speedMMPS;
-    if (speedMMPS < 0 || speedMMPS > SBOT_MAX_TEST_SPEED)
-    {
-        sbot_stop();
-        Serial.println("Sbot: vitesse hors limite de test (mm/s)");
+void sbot_move(SbotDirection direction, int32_t distanceMM) {
+    const float mm = (float)distanceMM;
+    switch (direction) {
+        case SBOT_FORWARD: rb_move(RB_FORWARD, mm); return;
+        case SBOT_BACK:    rb_move(RB_BACKWARD, mm); return;
+        case SBOT_LEFT:    rb_move(RB_LEFT, mm); return;
+        case SBOT_RIGHT:   rb_move(RB_RIGHT, mm); return;
+        default: break;
     }
+
+    // Extension Sbot : les quatre diagonales absentes du runtime de reference.
+    if (mm == 0) return;
+    if (mm < 0) {
+        switch (direction) {
+            case SBOT_FORWARD_LEFT:  direction = SBOT_BACK_RIGHT; break;
+            case SBOT_FORWARD_RIGHT: direction = SBOT_BACK_LEFT; break;
+            case SBOT_BACK_LEFT:     direction = SBOT_FORWARD_RIGHT; break;
+            case SBOT_BACK_RIGHT:    direction = SBOT_FORWARD_LEFT; break;
+            default: return;
+        }
+    }
+    const int speed = (int)rb_speed;
+    switch (direction) {
+        case SBOT_FORWARD_LEFT:  Omni.setCarUpperLeft(speed); break;
+        case SBOT_FORWARD_RIGHT: Omni.setCarUpperRight(speed); break;
+        case SBOT_BACK_LEFT:     Omni.setCarLowerLeft(speed); break;
+        case SBOT_BACK_RIGHT:    Omni.setCarLowerRight(speed); break;
+        default: return;
+    }
+    const unsigned int durationMs = fabs(mm) / rb_speed * 1000.0;
+    Omni.delayMS(durationMs);
+    rb_stop();
 }
 
-bool sbot_speed_ok()
-{
-    if (sbot_requested_speed <= 0 ||
-        sbot_requested_speed > SBOT_MAX_TEST_SPEED)
-    {
-        sbot_stop();
-        Serial.println("Sbot: mouvement refuse, vitesse invalide");
-        return false;
-    }
-    return true;
+void sbot_turn(float degrees) {
+    // Sbot : angle negatif = horaire ; RoboML : true = horaire.
+    rb_turn(degrees < 0, fabs(degrees));
 }
 
-bool sbot_duration_ok(float ms)
-{
-    if (!isfinite(ms) || ms < 0 || ms > SBOT_MAX_ACTION_MS)
-    {
-        sbot_stop();
-        Serial.println("Sbot: duree de mouvement hors limite");
-        return false;
-    }
-    return true;
+int32_t front_distance() {
+    // Ne pas utiliser avant confirmation du capteur sur D6/D13.
+    return (int32_t)rb_getDistance();
 }
 
-void sbot_wait_motion(unsigned long duration)
-{
-    const unsigned long start = millis();
-    while (millis() - start < duration)
-    {
-        // Omni.PIDRegulate utilise && : une roue peut empecher
-        // la regulation des suivantes. Appeler les quatre separement.
-        wheel1.PIDRegulate();
-        wheel2.PIDRegulate();
-        wheel3.PIDRegulate();
-        wheel4.PIDRegulate();
-        delay(1);
-    }
-    sbot_stop();
-}
-
-void sbot_move(SbotDirection direction, int32_t distanceMM)
-{
-    if (distanceMM == 0)
-    {
-        sbot_stop();
-        return;
-    }
-    if (distanceMM < 0)
-    {
-        sbot_stop();
-        Serial.println("Sbot: distance negative");
-        return;
-    }
-    if (!sbot_speed_ok())
-        return;
-    const int speed = (int)sbot_requested_speed;
-    const float ms = 1000.0f * distanceMM / speed;
-    if (!sbot_duration_ok(ms))
-        return;
-    switch (direction)
-    {
-    case SBOT_FORWARD:
-        Omni.setCarAdvance(speed);
-        break;
-    case SBOT_BACK:
-        Omni.setCarBackoff(speed);
-        break;
-    case SBOT_LEFT:
-        Omni.setCarLeft(speed);
-        break;
-    case SBOT_RIGHT:
-        Omni.setCarRight(speed);
-        break;
-    case SBOT_FORWARD_LEFT:
-        Omni.setCarUpperLeft(speed);
-        break;
-    case SBOT_FORWARD_RIGHT:
-        Omni.setCarUpperRight(speed);
-        break;
-    case SBOT_BACK_LEFT:
-        Omni.setCarLowerLeft(speed);
-        break;
-    case SBOT_BACK_RIGHT:
-        Omni.setCarLowerRight(speed);
-        break;
-    default:
-        sbot_stop();
-        return;
-    }
-    sbot_wait_motion((unsigned long)ceil(ms));
-}
-
-void sbot_turn(float degrees)
-{
-    // Convention : angle positif = gauche, negatif = droite.
-    if (degrees == 0)
-    {
-        sbot_stop();
-        return;
-    }
-    if (!sbot_speed_ok())
-        return;
-    // Omni4WD::setCarMove applique omega * WHEELSPAN aux roues.
-    // Cette formule borne donc la consigne de vitesse des roues en rotation.
-    const float omega = (float)sbot_requested_speed / WHEELSPAN;
-    const float radians = fabs(degrees) * PI / 180.0f;
-    const float ms = 1000.0f * radians / omega;
-    if (!sbot_duration_ok(ms))
-        return;
-    Omni.setCarRotate(degrees > 0 ? omega : -omega);
-    sbot_wait_motion((unsigned long)ceil(ms));
-}
 
 void sbot_main();
 void square();
 
-void sbot_main()
+void sbot_main() 
 {
-    sbot_set_speed(50);
-    square();
+sbot_set_speed(50);
+square();
 }
 
-void square()
+void square() 
 {
-    int32_t count = 0;
-    int32_t distance = (30 * 10L);
-    while ((count < 4))
-    {
-        sbot_move(SBOT_FORWARD, distance);
-        sbot_turn(-90);
-        count = (count + 1);
-    }
+int32_t count = 0;
+int32_t distance = (30 * 10L);
+while ((count < 4)) {
+sbot_move(SBOT_FORWARD, distance);
+sbot_turn(-90);
+count = (count + 1);
+}
 }
 
-void setup()
-{
-    Serial.begin(9600);
-    Wire.begin();
 
-    sbot_init_robot();
+void setup() {
+  TCCR1B = TCCR1B & 0xf8 | 0x01;
+  TCCR2B = TCCR2B & 0xf8 | 0x01;
+  Omni.PIDEnable(0.31, 0.01, 0, 10);
+  pinMode(RB_TRIG_PIN, OUTPUT);
+  pinMode(RB_ECHO_PIN, INPUT);
+}
 
+bool rb_programDone = false;
+
+void loop() {
+  if (!rb_programDone) {
+    rb_start = millis();
     sbot_main();
-    sbot_stop();
-}
-
-void loop()
-{
+    rb_programDone = true;
+  }
+  Omni.setCarStop();
+  Omni.delayMS(100);
 }
