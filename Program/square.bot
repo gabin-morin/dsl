@@ -1,0 +1,16 @@
+fn main() {
+    set_speed(50mm);
+    square();
+}
+
+fn square() {
+    let count: int = 0;
+    let distance: cm = 30;
+
+    loop count < 4 {
+        move(forward, distance);
+        turn(right);
+
+        count = count + 1;
+    }
+}

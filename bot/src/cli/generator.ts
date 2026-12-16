@@ -5,6 +5,7 @@ import { extractDestinationAndName } from './cli-util.js';
 
 import { isProgram } from '../semantics/sbot-visitor.js';
 import { Compiler } from '../semantics/compiler.js';
+import { TypeChecker } from '../semantics/typechecker.js';
 
 export function generateJavaScript(
     program: Program,
@@ -21,10 +22,12 @@ export function generateJavaScript(
         throw new Error("Program does not have an accept method");
     }
 
-    // Création du visiteur de compilation
+    const checker = new TypeChecker();
+
+    program.accept(checker);
+
     const visitor = new Compiler();
 
-    // Parcours de l'AST et génération du JavaScript
     const code = program.accept(visitor);
 
     if (!fs.existsSync(data.destination)) {

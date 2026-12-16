@@ -495,7 +495,7 @@ export type ReturnFunctionType = VarType | VoidType;
 
 export type Side = 'right' | 'left' | 'back' | 'forward' | 'forward_left' | 'forward_right' | 'back_left' | 'back_right';
 
-export type TypeRota = 'degree' | 'radian';
+export type TypeRota = 'deg' | 'rad';
 
 export type VarType = Distance | RawType | TypeRota;
 

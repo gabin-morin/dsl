@@ -1,12 +1,11 @@
 fn main() {
-    let result: int = factoriel(10);
     let distance_mettre: m = 48;
-    let distance_mm: mm = 48;
+    let distance_mm: mm = 48m;
     let quantenre_deg: radian = 8;
 
     let result: int = 48 + 85;
 
-    let add: m = result + distance_mettre;
+    let add: m = distance_mm + distance_mettre;
     let x: mm = front_distance;
     let delta_t: int = get_timestamp;
 }

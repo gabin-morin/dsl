@@ -3,6 +3,8 @@ import { createDefaultModule, createDefaultSharedModule, type DefaultSharedModul
 import { SbotGeneratedModule, SbotGeneratedSharedModule } from './generated/module.js';
 import { SbotValidator, registerValidationChecks } from './sbot-validator.js';
 import { SbotAcceptWeaver } from '../semantics/sbot-accept-weaver.js';
+import { registerVisitorAsValidator } from '../semantics/sbot-visitor.js';
+import { TypeChecker } from '../semantics/typechecker.js';
 
 /**
  * Declaration of custom services - add your own service classes here.
@@ -64,6 +66,10 @@ export function createSbotServices(context: DefaultSharedModuleContext): {
         createDefaultModule({ shared }),
         SbotGeneratedModule,
         SbotModule
+    );
+    registerVisitorAsValidator(
+        new TypeChecker(),
+        Sbot
     );
     shared.ServiceRegistry.register(Sbot);
     void Sbot.visitors.SbotAcceptWeaver;

@@ -6,7 +6,7 @@ grammar Sbot
 
 type Distance = 'm' | 'mm' | 'cm';
 type RawType = 'int' | 'bool';
-type TypeRota = 'degree' | 'radian';
+type TypeRota = 'deg' | 'rad';
 type VoidType = 'void';
 type VarType = Distance | RawType | TypeRota;
 type ReturnFunctionType = VarType | VoidType;
@@ -212,7 +212,7 @@ FunctionDeclaration returns FunctionDeclaration:
     ('->' return=(
         'int' | 'bool'
         | 'm' | 'mm' | 'cm'
-        | 'degree' | 'radian'
+        | 'deg' | 'rad'
         | 'void'
     ))?
     instr=Block;
@@ -221,7 +221,7 @@ Param returns Param:
     name=ID ':' type=(
         'int' | 'bool'
         | 'm' | 'mm' | 'cm'
-        | 'degree' | 'radian'
+        | 'deg' | 'rad'
     );
 
 Block returns Block:
@@ -257,7 +257,7 @@ Declare returns Declare:
     'let' name=ID ':' type=(
         'int' | 'bool'
         | 'm' | 'mm' | 'cm'
-        | 'degree' | 'radian'
+        | 'deg' | 'rad'
     )
     ('=' value=Expr)? ';';
 
@@ -387,19 +387,19 @@ Bool returns Bool:
     v=BOOLEAN;
 
 M returns M:
-    v=INT;
+    v=INT 'm';
 
 MM returns MM:
-    v=INT;
+    v=INT 'mm';
 
 CM returns CM:
-    v=INT;
+    v=INT 'cm';
 
 Degree returns Degree:
-    v=INT;
+    v=INT 'deg';
 
 Radian returns Radian:
-    v=INT;
+    v=INT 'rad';
 
 Var returns Var:
     v=[VariableDeclaration:ID];

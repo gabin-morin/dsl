@@ -1,0 +1,95 @@
+fn main() {
+    // Vitesse
+    set_speed(50mm);
+
+    // Distances
+    let a: m = 2;
+    let b: cm = 30;
+    let c: mm = 500;
+    let d: mm = 2m;
+
+    // Operations arithmetiques
+    let total: mm = a + b + c;
+    let half: mm = total / 2;
+    let twice: mm = b * 2;
+    let number: int = (2 + 3) * 4;
+
+    // Angles
+    let angle: deg = 90;
+    let angle_rad: rad = 1;
+    let angle_conv: deg = 2rad;
+
+    // Affectations
+    a = 3;
+    b = a;
+
+    // Appels de fonctions et conversions
+    let distance: mm = getDistance();
+    let sum: mm = addition(2, 500);
+    let fact: int = factoriel(10);
+
+    // Comparaisons et operations logiques
+    let active: bool = true;
+    let test: bool = total > half && active;
+    let inverse: bool = !test;
+    let exclusive: bool = active xor test;
+
+    // Capteur et temps
+    let obstacle: mm = front_distance;
+    let timestamp: int = get_timestamp;
+
+    // Conditions
+    if obstacle > 300mm && active {
+        move(forward, 10cm);
+    } else {
+        turn(right);
+    }
+
+    // Deplacements
+    move(back, 50mm);
+    move(left, 50mm);
+    move(right, 50mm);
+    move(forward_left, 50mm);
+    move(forward_right, 50mm);
+    move(back_left, 50mm);
+    move(back_right, 50mm);
+
+    // Rotations
+    turn(left);
+    turn(right);
+    turn(angle);
+    turn(1rad);
+    turn(-45);
+
+    // Boucle
+    let count: int = 0;
+
+    loop count < 4 {
+        move(forward, 20cm);
+        turn(left);
+        count = count + 1;
+    }
+
+    // Appel sans retour
+    avancer(100);
+}
+
+fn getDistance() -> m {
+    return 5;
+}
+
+fn addition(a: m, b: mm) -> mm {
+    return a + b;
+}
+
+fn factoriel(n: int) -> int {
+    if n <= 1 {
+        return 1;
+    }
+
+    return n * factoriel(n - 1);
+}
+
+fn avancer(distance: mm) {
+    move(forward, distance);
+}
